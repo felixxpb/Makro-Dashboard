@@ -2946,7 +2946,7 @@ window.WEBQUELLEN_DATEN = {
       "kandidaten": 4,
       "quelle": "TradingEconomics",
       "quelleUrl": "https://tradingeconomics.com/united-states/ism-manufacturing-new-orders",
-      "abgerufen": "2026-12-08 17:27",
+      "abgerufen": "2026-12-09 19:42",
       "vorwertStand": "2026-10-01",
       "vorwert": 55.5,
       "punkte": [
@@ -3246,7 +3246,7 @@ window.WEBQUELLEN_DATEN = {
       "kandidaten": 4,
       "quelle": "TradingEconomics",
       "quelleUrl": "https://tradingeconomics.com/united-states/ism-manufacturing-backlog-of-orders",
-      "abgerufen": "2026-12-08 17:27",
+      "abgerufen": "2026-12-09 19:42",
       "vorwertStand": "2026-10-01",
       "vorwert": 54.6,
       "punkte": [
@@ -3546,7 +3546,7 @@ window.WEBQUELLEN_DATEN = {
       "kandidaten": 4,
       "quelle": "TradingEconomics",
       "quelleUrl": "https://tradingeconomics.com/united-states/ism-non-manufacturing-business-activity",
-      "abgerufen": "2026-12-08 17:27",
+      "abgerufen": "2026-12-09 19:42",
       "vorwertStand": "2026-10-01",
       "vorwert": 53.8,
       "punkte": [
