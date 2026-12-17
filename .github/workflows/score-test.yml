@@ -1,0 +1,43 @@
+# ============================================================================
+# TESTLAUF fuer die Score-Rechnung auf dem GitHub-Server (nur von Hand startbar)
+#
+# Gehoert ins Repository unter: .github/workflows/score-test.yml
+# Er aendert nichts im Repository: er rechnet den Score auf dem Server und legt
+# das Ergebnis (score.js) nur als herunterladbare Datei an dieser Ausfuehrung ab.
+# Zweck: pruefen, ob FRED, Yahoo (DXY, Brent), OECD und Michigan vom Server aus
+# erreichbar sind, bevor die Rechnung in den taeglichen Workflow kommt.
+# ============================================================================
+name: Score Testlauf
+
+on:
+  workflow_dispatch:
+
+jobs:
+  score-test:
+    runs-on: windows-latest
+    env:
+      DASHBOARD_DATEN: ${{ github.workspace }}\score-test-ausgabe
+    steps:
+      - name: Repository holen
+        uses: actions/checkout@v4
+
+      - name: Python einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Pakete installieren
+        shell: powershell
+        run: python -m pip install pandas numpy matplotlib reportlab
+
+      - name: Score rechnen
+        shell: powershell
+        run: |
+          $env:PYTHONUTF8 = "1"
+          python -X utf8 .\02_Datenskripte\score\Score_Abrufen.py
+
+      - name: Ergebnis ablegen
+        uses: actions/upload-artifact@v4
+        with:
+          name: score-js
+          path: score-test-ausgabe/score.js
