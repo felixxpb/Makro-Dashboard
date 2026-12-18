@@ -1,118 +1,69 @@
 /* ===========================================================================
    Konfiguration Zinsen
-   Grundlage: 02_Raw/03_Strategien/00_Mein_Trading_Plan.docx, Abschnitt
-   "Bonds Framework" und "Quick Overview andere Waehrungen" (Leitzinsen +
-   Zinserwartungen). Details je Quelle und alle Entscheidungen (inkl. warum
-   sieben von acht Leitzinsen nur als Naeherung vorliegen) stehen in
-   03_Doku/Datenquellen_Zinsen.md. Wird vor motor.js geladen.
-
-   Die FED-Zinserwartung (FOMC Dot Plot) ist KEINE Kachel hier, sondern ein
-   eigener Abschnitt, den zinsen.html direkt aus window.ZINSEN_DATEN.dotplot
-   aufbaut (gleiches Muster wie die Regime-Klassifikation in regime.html) -
-   Grund: FEDTARMD ist eine Zieljahr-Projektion, kein gewoehnlicher Verlauf.
-
-   Richtung durchgehend "neutral": keine Farbbewertung von Zinsniveaus
-   (CLAUDE.md Abschnitt 5).
+   Seit 2026-12-18 genau die Kennzahlen des USD-Zins-Scores (Gruppen A, B, C,
+   siehe 09_Trading_Plan/05_USD_Score.md, Abschnitte 3e/3f). Die Leitzinsen der
+   anderen Notenbanken, die 10Y-Rendite und der 10Y-2Y-Spread sind entfallen.
+   Daten: daten/zinsen.js (Skript 02_Datenskripte/score/Zinsen_Abrufen.py).
+   Der FOMC Dot Plot (Score-Nr. 3) ist KEINE Kachel, sondern ein eigener
+   Abschnitt in zinsen.html (Zieljahr-Projektion, keine Zeitreihe).
+   Richtung durchgehend "neutral": keine Farbbewertung von Zinsniveaus.
    =========================================================================== */
 
 window.QUELLEN = {
-  zinsen: window.ZINSEN_DATEN,
-  regime: window.REGIME_DATEN
+  zinsen: window.ZINSEN_DATEN
 };
 
 window.GRUPPEN = [
-  { id: "leitzins", titel: "Leitzinsen", hinweis: "Aktueller Leitzins je Notenbank. Nur die FED hat zusaetzlich eine freie, strukturierte Zinserwartung (FOMC Dot Plot, Abschnitt unten). Fuer die anderen sieben Notenbanken gibt es dafuer keine vergleichbare kostenlose Quelle." },
-  { id: "realrendite", titel: "Realrendite & Breakeven (USA)", hinweis: "Realrendite plus Breakeven ergibt laut Trading Plan die Nominalrendite. Einordnungstabelle fuer den Breakeven steht als eigener Abschnitt unten." },
-  { id: "zsk", titel: "Zinsstrukturkurve (USA)", hinweis: "Gleiche Reihen wie im Regime-Teil (2Y-/10Y-Rendite, Spread), hier zusammen mit Leitzins und Realrendite im Zinskontext gezeigt." }
+  { id: "fed", titel: "Leitzins und Fed", hinweis: "Gruppe A des Zins-Scores: Richtung des Leitzinses und Dot Plot (Abschnitt direkt darunter). Das Niveau selbst zaehlt nicht, nur die Richtung." },
+  { id: "erwartung", titel: "Zinserwartungen", hinweis: "Gruppe B des Zins-Scores: Was der Markt fuer die naechsten Fed-Entscheidungen einpreist. Die 2-jaehrige Rendite folgt dem erwarteten Leitzinspfad." },
+  { id: "anleihen", titel: "Anleihen und Renditen", hinweis: "Gruppe C des Zins-Scores: Realrendite, Inflationserwartung, Laufzeitpraemie und die Bewegung von Anleihe-Future und Dollar-Index. Einordnungstabelle fuer den Breakeven steht als eigener Abschnitt unten." }
 ];
 
 window.KACHELN = [
-  /* --- Leitzinsen ---------------------------------------------------------- */
+  /* --- Gruppe A: Leitzins und Fed (Score Nr. 12) --------------------------- */
   {
-    schluessel: "FED_LEITZINS", quelle: "zinsen", gruppe: "leitzins",
+    schluessel: "FED_LEITZINS", quelle: "zinsen", gruppe: "fed",
     titel: "FED Leitzins",
     untertitel: "Fed Funds Target Range, Mitte aus Ober- und Untergrenze",
-    frage: "Wo steht der US-Leitzins gerade?",
-    einordnung: "Bezugspunkt fuer den Waehrungsvergleich im Trading Plan (Quick Overview: Leitzinsen + Zinserwartungen). Die FED-Erwartung (FOMC Dot Plot) steht als eigener Abschnitt unten auf der Seite.",
+    frage: "Wo steht der US-Leitzins gerade, und in welche Richtung hat die Fed zuletzt bewegt?",
+    einordnung: "Im Score zaehlt die Richtung der letzten Zinsschritte, nicht das Niveau: Der Leitzins ist nur die Benchmark und im Markt schon eingepreist. Die Zinserwartung der Fed (Dot Plot) steht als eigener Abschnitt unten.",
     format: "faktor", einheitFest: "%", richtung: "neutral",
     vergleich: 20, vergleichName: "vor 20 Handelstagen"
-  },
-  {
-    schluessel: "ECBDFR", quelle: "zinsen", gruppe: "leitzins",
-    titel: "EZB Leitzins",
-    untertitel: "Einlagensatz (Deposit Facility Rate)",
-    frage: "Wo steht der Leitzins im Euroraum gerade?",
-    einordnung: "Seit der Umstellung des EZB-Handlungsrahmens 2022 ist der Einlagensatz die massgebliche Steuerungsgroesse, nicht mehr der Hauptrefinanzierungssatz.",
-    format: "faktor", einheitFest: "%", richtung: "neutral",
-    vergleich: 20, vergleichName: "vor 20 Handelstagen"
-  },
-  {
-    schluessel: "IRSTCI01GBM156N", quelle: "zinsen", gruppe: "leitzins",
-    titel: "BoE Leitzins (Naeherung)",
-    untertitel: "Grossbritannien, Interbank-Tagesgeldsatz (OECD)",
-    frage: "Wo steht der Leitzins in Grossbritannien ungefaehr?",
-    einordnung: "Kein kostenloser, strukturierter Datenpunkt fuer den offiziellen Bank Rate verfuegbar. Der Interbank-Tagesgeldsatz folgt ihm in der Praxis sehr eng.",
-    format: "faktor", einheitFest: "%", richtung: "neutral",
-    vergleich: 1, vergleichName: "Vormonat"
-  },
-  {
-    schluessel: "IRSTCI01JPM156N", quelle: "zinsen", gruppe: "leitzins",
-    titel: "BoJ Leitzins (Naeherung)",
-    untertitel: "Japan, Interbank-Tagesgeldsatz (OECD)",
-    frage: "Wo steht der Leitzins in Japan ungefaehr?",
-    einordnung: "Naeherung ueber den Interbank-Tagesgeldsatz, kein offiziell verkuendeter BoJ-Datenpunkt kostenlos verfuegbar.",
-    format: "faktor", einheitFest: "%", richtung: "neutral",
-    vergleich: 1, vergleichName: "Vormonat"
-  },
-  {
-    schluessel: "IRSTCI01AUM156N", quelle: "zinsen", gruppe: "leitzins",
-    titel: "RBA Leitzins (Naeherung)",
-    untertitel: "Australien, Interbank-Tagesgeldsatz (OECD)",
-    frage: "Wo steht der Leitzins in Australien ungefaehr?",
-    einordnung: "Naeherung ueber den Interbank-Tagesgeldsatz, kein offiziell verkuendeter RBA-Datenpunkt kostenlos verfuegbar.",
-    format: "faktor", einheitFest: "%", richtung: "neutral",
-    vergleich: 1, vergleichName: "Vormonat"
-  },
-  {
-    schluessel: "IRSTCI01CAM156N", quelle: "zinsen", gruppe: "leitzins",
-    titel: "BoC Leitzins (Naeherung)",
-    untertitel: "Kanada, Interbank-Tagesgeldsatz (OECD)",
-    frage: "Wo steht der Leitzins in Kanada ungefaehr?",
-    einordnung: "Naeherung ueber den Interbank-Tagesgeldsatz, kein offiziell verkuendeter BoC-Datenpunkt kostenlos verfuegbar.",
-    format: "faktor", einheitFest: "%", richtung: "neutral",
-    vergleich: 1, vergleichName: "Vormonat"
-  },
-  {
-    schluessel: "IR3TIB01CHM156N", quelle: "zinsen", gruppe: "leitzins",
-    titel: "SNB Leitzins (Naeherung)",
-    untertitel: "Schweiz, 3-Monats-Interbankensatz (OECD)",
-    frage: "Wo steht der Leitzins in der Schweiz ungefaehr?",
-    einordnung: "Der Tagesgeldsatz ist bei FRED seit 2024 eingestellt, deshalb hier der 3-Monats-Interbankensatz als naechstbeste freie Naeherung - liegt etwas naeher am erwarteten Pfad als am aktuellen Leitzins selbst.",
-    format: "faktor", einheitFest: "%", richtung: "neutral",
-    vergleich: 1, vergleichName: "Vormonat"
-  },
-  {
-    schluessel: "IR3TIB01NZM156N", quelle: "zinsen", gruppe: "leitzins",
-    titel: "RBNZ Leitzins (Naeherung)",
-    untertitel: "Neuseeland, 3-Monats-Interbankensatz (OECD)",
-    frage: "Wo steht der Leitzins in Neuseeland ungefaehr?",
-    einordnung: "Der Tagesgeldsatz ist bei FRED seit 2024 eingestellt, deshalb hier der 3-Monats-Interbankensatz als naechstbeste freie Naeherung - liegt etwas naeher am erwarteten Pfad als am aktuellen Leitzins (Official Cash Rate) selbst.",
-    format: "faktor", einheitFest: "%", richtung: "neutral",
-    vergleich: 1, vergleichName: "Vormonat"
   },
 
-  /* --- Realrendite & Breakeven (USA) ---------------------------------------- */
+  /* --- Gruppe B: Zinserwartungen (Score Nr. 13, 14) ------------------------ */
   {
-    schluessel: "DFII10", quelle: "zinsen", gruppe: "realrendite",
+    schluessel: "DGS2", quelle: "zinsen", gruppe: "erwartung",
+    titel: "2Y-Rendite",
+    untertitel: "2-jaehrige US-Staatsanleihe, preist die Geldpolitik der Fed ein",
+    frage: "Was erwarten Anleger von den naechsten Fed-Entscheidungen?",
+    einordnung: "Erwarten Anleger Zinserhoehungen, steigt die 2Y-Rendite; erwarten sie Zinssenkungen, faellt sie. Im Score zaehlt die Richtung ueber 3, 8, 14 und 20 Handelstage im Verhaeltnis zur ueblichen Schwankung.",
+    format: "faktor", einheitFest: "%", richtung: "neutral",
+    vergleich: 20, vergleichName: "vor 20 Handelstagen"
+  },
+  {
+    schluessel: "DGS2_ABSTAND", quelle: "zinsen", gruppe: "erwartung",
+    titel: "2Y-Rendite minus Leitzins",
+    untertitel: "Abstand der 2-jaehrigen Rendite zur Mitte der Fed-Zielspanne, in %-Punkten",
+    frage: "Preist der Markt hoehere oder niedrigere Zinsen als heute ein?",
+    einordnung: "Liegt die 2Y-Rendite ueber dem Leitzins, rechnet der Markt mit Erhoehungen; darunter mit Senkungen. Im Score wirkt der Abstand direkt (ueber 0 stuetzt den Dollar).",
+    format: "faktor", einheitFest: "%-Punkte", richtung: "neutral",
+    schwellen: [{ wert: 0, text: "Markt preist Senkungen ein" }],
+    vergleich: 20, vergleichName: "vor 20 Handelstagen"
+  },
+
+  /* --- Gruppe C: Anleihen und Renditen (Score Nr. 18, 19, 23, 24) ---------- */
+  {
+    schluessel: "DFII10", quelle: "zinsen", gruppe: "anleihen",
     titel: "Realrendite (10 Jahre)",
     untertitel: "US-Staatsanleihe, inflationsindexiert (TIPS), 10 Jahre",
     frage: "Wie hoch ist die tatsaechliche Verzinsung nach Inflation?",
-    einordnung: "Realrendite plus Breakeven ergibt laut Trading Plan die Nominalrendite. Zusammen mit der Realrendite des Gegenspielers zeigt sich, wohin Kapital tendenziell fliesst.",
+    einordnung: "Realrendite plus Breakeven ergibt laut Trading Plan die Nominalrendite. Eine steigende Realrendite stuetzt den Dollar, eine fallende belastet ihn.",
     format: "faktor", einheitFest: "%", richtung: "neutral",
     vergleich: 21, vergleichName: "vor rund einem Monat"
   },
   {
-    schluessel: "T10YIE", quelle: "zinsen", gruppe: "realrendite",
+    schluessel: "T10YIE", quelle: "zinsen", gruppe: "anleihen",
     titel: "Breakeven-Inflation (10 Jahre)",
     untertitel: "Erwartete Inflation laut Anleihemarkt, 10 Jahre",
     frage: "Was preist der Anleihemarkt langfristig fuer Inflation ein?",
@@ -120,34 +71,24 @@ window.KACHELN = [
     format: "faktor", einheitFest: "%", richtung: "neutral",
     vergleich: 21, vergleichName: "vor rund einem Monat"
   },
-
-  /* --- Zinsstrukturkurve (USA), wiederverwendet aus Regime ------------------ */
   {
-    schluessel: "DGS2", quelle: "regime", gruppe: "zsk",
-    titel: "2Y-Rendite",
-    untertitel: "2-jaehrige US-Staatsanleihe, preist die Geldpolitik der FED ein",
-    frage: "Was erwarten Anleger von der naechsten FED-Zinsentscheidung?",
-    einordnung: "Gleiche Reihe wie im Regime-Teil. Erwarten Anleger Zinserhoehungen, steigt die 2Y-Rendite; erwarten sie Zinssenkungen, faellt sie.",
+    schluessel: "THREEFYTP10", quelle: "zinsen", gruppe: "anleihen",
+    titel: "Term Premium (10 Jahre)",
+    untertitel: "Laufzeitpraemie der 10-jaehrigen Staatsanleihe (New York Fed)",
+    frage: "Welche Zusatzrendite verlangen Anleger fuer das Halten langer Anleihen?",
+    einordnung: "Ein Anstieg wirkt im Score negativ (Anleger verlangen mehr Praemie, Vertrauen in die Staatsfinanzen sinkt), ein Rueckgang positiv. Die Reihe der New York Fed erscheint mit einigen Tagen Verzug.",
     format: "faktor", einheitFest: "%", richtung: "neutral",
-    vergleich: 20, vergleichName: "vor 20 Handelstagen"
+    vergleich: 21, vergleichName: "vor rund einem Monat"
   },
   {
-    schluessel: "DGS10", quelle: "regime", gruppe: "zsk",
-    titel: "10Y-Rendite",
-    untertitel: "10-jaehrige US-Staatsanleihe, preist Wachstum und Inflation ein",
-    frage: "Was erwarten Anleger fuer Wachstum und Inflation?",
-    einordnung: "Gleiche Reihe wie im Regime-Teil. Steigende Wachstums- und Inflationserwartungen lassen die 10Y-Rendite steigen, fallende Erwartungen lassen sie fallen.",
-    format: "faktor", einheitFest: "%", richtung: "neutral",
-    vergleich: 20, vergleichName: "vor 20 Handelstagen"
-  },
-  {
-    schluessel: "T10Y2Y", quelle: "regime", gruppe: "zsk",
-    titel: "10Y-2Y-Spread",
-    untertitel: "Zinsstrukturkurve, Spread zwischen 10Y- und 2Y-Rendite",
-    frage: "Wie steil oder flach ist die Zinsstrukturkurve, und ist sie invertiert?",
-    einordnung: "Gleiche Reihe wie im Regime-Teil. Unter 0 ist die Kurve invertiert (kurzfristige Renditen hoeher als langfristige), historisch ein Rezessionssignal. Die Kurvenform (Bull/Bear Steepener/Flattener) steht als Klassifikation im Regime-Teil.",
-    format: "faktor", einheitFest: "%-Punkte", richtung: "neutral",
-    schwellen: [{ wert: 0, text: "Invertiert" }],
-    vergleich: 20, vergleichName: "vor 20 Handelstagen"
+    schluessel: "ZB_FUTURE", quelle: "zinsen", gruppe: "anleihen",
+    titel: "30J-Anleihe-Future (ZB) und Dollar-Index",
+    untertitel: "Kurs des 30-jaehrigen US-Anleihe-Futures, daneben der Dollar-Index",
+    frage: "Bewegen sich Anleihen und Dollar gleichzeitig, und in welche Richtung?",
+    einordnung: "Im Score zaehlt die schwaechere der beiden Bewegungen (Dollar und ZB, ueber 2 Standardabweichungen). Steigt der Dollar bei fallendem ZB (steigende Renditen), ist das ein klares Dollar-Signal; steigen beide, ist es eher Risk-Off; faellt der Dollar, ist es negativ.",
+    format: "faktor", einheitFest: "", richtung: "neutral",
+    vergleich: 20, vergleichName: "vor 20 Handelstagen",
+    hauptName: "ZB (30J-Anleihe-Future)",
+    zweitreihe: { schluessel: "DXY", name: "Dollar-Index (DXY)" }
   }
 ];

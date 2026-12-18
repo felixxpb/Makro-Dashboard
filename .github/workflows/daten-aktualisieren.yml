@@ -78,10 +78,25 @@ jobs:
         shell: powershell
         run: .\02_Datenskripte\Daten-Abrufen-Regime.ps1
 
+      # Seit 2026-12-18 laufen Zinsen und USD-Score mit Python (gleiche Rechnung wie
+      # in 05_USD_Score.md). Dafuer wird Python einmal eingerichtet.
+      - name: Python einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Python-Pakete installieren
+        continue-on-error: true
+        shell: powershell
+        run: python -m pip install pandas numpy matplotlib reportlab
+
+      # Zinsen-Seite: genau die Kennzahlen des Zins-Scores (ersetzt Daten-Abrufen-Zinsen.ps1)
       - name: Zinsen
         continue-on-error: true
         shell: powershell
-        run: .\02_Datenskripte\Daten-Abrufen-Zinsen.ps1
+        run: |
+          $env:PYTHONUTF8 = "1"
+          python -X utf8 .\02_Datenskripte\score\Zinsen_Abrufen.py
 
       # Webquellen: ISM, Challenger, NFIB, Conference Board, GSCPI.
       # Diese Quellen sind Seitenabrufe und damit am ehesten anfaellig dafuer,
@@ -95,6 +110,14 @@ jobs:
         continue-on-error: true
         shell: powershell
         run: .\02_Datenskripte\Daten-Abrufen-Sentiment.ps1
+
+      # USD-Score (alle vier Gruppen, Gesamtwert und Einzelwerte je Kennzahl) -> daten/score.js
+      - name: USD-Score
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $env:PYTHONUTF8 = "1"
+          python -X utf8 .\02_Datenskripte\score\Score_Abrufen.py
 
       # Kalender zuletzt: Der Forex-Factory-Feed hat ein hartes Rate-Limit.
       # Faellt er aus, sind die anderen Bereiche schon fertig geschrieben.

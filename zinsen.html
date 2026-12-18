@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Makro-Dashboard · Zinsen</title>
-<link rel="stylesheet" href="stil.css?v=20261217">
+<link rel="stylesheet" href="stil.css?v=20261218c">
 </head>
 <body>
 
@@ -19,8 +19,10 @@
       <span class="thema-hell">Hell</span><span class="thema-dunkel">Dunkel</span>
     </button>
   </div>
-  <p class="kopf-frage">Wo stehen die Leitzinsen der wichtigsten Notenbanken, was erwartet die FED selbst, und wie sieht die reale Verzinsung in den USA aus?</p>
+  <p class="kopf-frage">Wohin bewegt sich der Leitzins, was erwartet der Markt von der Fed, und wie sieht die reale Verzinsung in den USA aus?</p>
 </header>
+
+<section id="scoreUebersicht"></section>
 
 <main id="kachelbereiche"></main>
 
@@ -68,10 +70,12 @@
   </div>
 </div>
 
-<script src="daten/regime.js"></script>
 <script src="daten/zinsen.js"></script>
-<script src="bereiche/zinsen-kacheln.js"></script>
-<script src="motor.js"></script>
+<script src="bereiche/zinsen-kacheln.js?v=20261218b"></script>
+<script>window.SCORE_BEREICH = "zins";</script>
+<script src="daten/score.js"></script>
+<script src="score-anzeige.js?v=20261218b"></script>
+<script src="motor.js?v=20261218"></script>
 <script>
 /* ===========================================================================
    FED-Zinserwartung (FOMC Dot Plot) und Breakeven-Einordnungstabelle. Kein
@@ -80,11 +84,13 @@
    Zeitreihe. Gleiches Muster wie die Regime-Klassifikation in regime.html:
    haengt sich nach den generischen Kachel-Gruppen an #kachelbereiche an.
    =========================================================================== */
-(function () {
+document.addEventListener("DOMContentLoaded", function () {
   "use strict";
   var daten = window.ZINSEN_DATEN;
   if (!daten) { return; }
   var wurzel = document.getElementById("kachelbereiche");
+  // Erst nach dem Aufbau der Kachel-Gruppen durch motor.js: Dot Plot gehoert zu Gruppe A (direkt dahinter).
+  var gruppeA = wurzel.querySelector("section.gruppe");
 
   function el(tag, klasse, text) {
     var n = document.createElement(tag);
@@ -102,14 +108,17 @@
   if (daten.dotplot && daten.dotplot.ziele && daten.dotplot.ziele.length) {
     var dp = daten.dotplot;
     var abschnitt = el("section", "gruppe");
+    abschnitt.style.position = "relative";
     abschnitt.setAttribute("aria-labelledby", "g-dotplot");
+    // Score-Ring fuer den Dot Plot (Score-Nr. 3), falls Score-Daten vorhanden
+    var dotRing = window.ScoreAnzeige ? window.ScoreAnzeige.eckeFuer("n3") : null;
+    if (dotRing) { dotRing.style.top = "0"; dotRing.style.right = "0"; abschnitt.appendChild(dotRing); }
     var h2 = el("h2", null, "FED-Zinserwartung (FOMC Dot Plot, Median)");
     h2.id = "g-dotplot";
     abschnitt.appendChild(h2);
     abschnitt.appendChild(el("p", "gruppe-hinweis",
       "Median-Projektion der FOMC-Mitglieder fuer den Fed Funds Rate am jeweiligen Jahresende, aus der oeffentlichen Summary of Economic Projections. " +
-      "Wird vierteljaehrlich neu veroeffentlicht (Maerz/Juni/September/Dezember) und dann komplett ersetzt, ist also keine fortlaufende Zeitreihe. " +
-      "Fuer die anderen sieben Notenbanken gibt es keine vergleichbare kostenlose, strukturierte Quelle (Details: Datenquellen_Zinsen.md)."));
+      "Wird vierteljaehrlich neu veroeffentlicht (Maerz/Juni/September/Dezember) und dann komplett ersetzt, ist also keine fortlaufende Zeitreihe."));
 
     var karten = el("div", "kennwerte");
     dp.ziele.forEach(function (z) {
@@ -125,7 +134,7 @@
       karten.appendChild(karteLr);
     }
     abschnitt.appendChild(karten);
-    wurzel.appendChild(abschnitt);
+    if (gruppeA && gruppeA.nextSibling) { wurzel.insertBefore(abschnitt, gruppeA.nextSibling); } else { wurzel.appendChild(abschnitt); }
   }
 
   /* --- Breakeven-Einordnungstabelle (statisch, aus dem Trading Plan) ------- */
@@ -167,7 +176,7 @@
   tabelleBox.appendChild(tabelle);
   refAbschnitt.appendChild(tabelleBox);
   wurzel.appendChild(refAbschnitt);
-})();
+});
 </script>
 
 <!-- Einstellungs-Menue (Zahnrad in der Kopfzeile) -->
