@@ -44,6 +44,47 @@ W.I.webquellen = _webquellen
 SPALTEN = ["wachstum", "arbeit", "zins", "infl", "kombi4", "dxy",
            "g1", "g2", "g3", "gA", "gB", "gC", "gD", "gE"]
 
+# Einzelwerte je Kennzahl fuer die Kacheln und die Bereichs-Uebersicht (nur der letzte Stand, keine Reihen).
+# Die Rechenmodule geben ihre Tabellen nur nach innen weiter; wir greifen sie beim Durchlauf ab, ohne neu zu rechnen.
+ABGRIFF = {}
+
+
+def _abgreifen(modul, name, schluessel):
+    orig = getattr(modul, name)
+
+    def huelle(*a, **k):
+        erg = orig(*a, **k)
+        ABGRIFF[schluessel] = erg[0] if isinstance(erg, tuple) else erg
+        return erg
+
+    setattr(modul, name, huelle)
+
+
+_abgreifen(W, "wachstum", "wachstum")
+_abgreifen(W.A, "arbeitsmarkt", "arbeit")
+_abgreifen(I, "inflation", "infl")
+_abgreifen(I.z2, "rechnen", "zins")          # Liste von Tageszeilen (Zins-Parameter n3, n9, n12 ...)
+
+ZINS_SPALTEN = ["n12", "n3", "a", "n9", "n13", "n14", "b", "n18", "n19", "n23", "n24", "c"]
+
+
+def komponenten():
+    """Letzter gueltiger Wert je Kennzahl und Bereich, mit Datum."""
+    aus = {}
+    for bereich, d in ABGRIFF.items():
+        if bereich == "zins":
+            zeilen = d[0] if isinstance(d, tuple) else d
+            d = pd.DataFrame([{k: z.get(k) for k in ZINS_SPALTEN} for z in zeilen], index=[z["tag"] for z in zeilen])
+        bl = {}
+        for k in d.columns:
+            if k.endswith("_kurs"):
+                continue
+            s = pd.to_numeric(d[k], errors="coerce").dropna()
+            if len(s):
+                bl[k] = {"wert": round(float(s.iloc[-1]), 1), "datum": s.index[-1].strftime("%Y-%m-%d")}
+        aus[bereich] = bl
+    return aus
+
 
 def reihe(d, k):
     return [None if pd.isna(v) else round(float(v), 1 if k != "dxy" else 2) for v in d[k]]
@@ -65,6 +106,7 @@ def main():
         "datenstand": {k: str(v) for k, v in stand.items()},
         "termPremiumBis": tp_stand.strftime("%Y-%m-%d"),
         "letzte": letzte,
+        "komp": komponenten(),
         "tage": [t.strftime("%Y-%m-%d") for t in d.index],
         "reihen": {k: reihe(d, k) for k in d.columns},
     }

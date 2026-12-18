@@ -381,6 +381,10 @@
     }
     knopf.appendChild(fuss);
 
+    // USD-Score dieser Kennzahl (Ring oben rechts), nur wenn die Seite Score-Daten hat
+    var scoreEcke = window.ScoreAnzeige ? window.ScoreAnzeige.ecke(k) : null;
+    if (scoreEcke) { knopf.classList.add("kachel-mit-score"); knopf.appendChild(scoreEcke); }
+
     knopf.addEventListener("click", function () { oeffneDetail(k); });
     return knopf;
   }

@@ -45,6 +45,29 @@ SEPS = [(D(2024, 9, 18), {2024: 4.4, 2025: 3.4, 2026: 2.9, 2027: 2.9}),
         (D(2026, 12, 9), {2026: 4.1, 2027: 4.6, 2028: 4.1, 2029: 3.6})]
 
 
+def seps_ergaenzen():
+    """Haengt die neueste Dot-Plot-Projektion automatisch an SEPS an (FRED: FEDTARMD = Median je Jahr,
+    FEDTARMDLR = Veroeffentlichungsdatum je Projektion). Nur die jeweils neueste Projektion ist ueber die
+    aktuelle FRED-Reihe abrufbar, aeltere Zeilen stehen fest in SEPS. Bei Fehler bleibt SEPS unveraendert."""
+    try:
+        def lies(reihe):
+            zeilen = list(csv.reader(io.StringIO(u.holen(
+                f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={reihe}&cosd=2024-01-01"))))[1:]
+            return {pd.Timestamp(d): float(v) for d, v in zeilen if v not in ("", ".")}
+        datum = max(lies("FEDTARMDLR"))
+        median = lies("FEDTARMD")
+        neu = datum.date()
+        if neu <= SEPS[-1][0]:
+            return "keine neue Projektion"
+        werte = {k.year: v for k, v in median.items() if k.year >= neu.year}
+        if len(werte) < 3:
+            return "Projektion unvollstaendig, nicht uebernommen"
+        SEPS.append((neu, werte))
+        return "neue Projektion %s: %s" % (neu, werte)
+    except Exception as e:
+        return "Abruf fehlgeschlagen (%s), feste Tabelle bleibt" % e
+
+
 def dot_plot_neu(tag, mitte):
     sep, werte = [x for x in SEPS if x[0] <= tag][-1]
     y = sep.year
@@ -72,6 +95,7 @@ def fred_lang(reihe):
 
 
 def umstellen():
+    print("Dot Plot:", seps_ergaenzen())
     u.START_DIAGRAMM = START
     u.OHNE_FEDWATCH_VOR = pd.Timestamp("2100-01-01")  # nie FedWatch
     u.fedwatch = lambda tag, start, zq: (0.0, True)

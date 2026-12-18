@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Makro-Dashboard · Inflation</title>
-<link rel="stylesheet" href="stil.css?v=20261217">
+<link rel="stylesheet" href="stil.css?v=20261218c">
 </head>
 <body>
 
@@ -21,6 +21,8 @@
   </div>
   <p class="kopf-frage">Wie stark schlagen die vorlaufenden Indikatoren in die realisierte Inflation durch, und was preist der Markt für die Zukunft ein?</p>
 </header>
+
+<section id="scoreUebersicht"></section>
 
 <main id="kachelbereiche"></main>
 
@@ -75,7 +77,10 @@
 <script src="daten/cpi-kategorien.js"></script>
 <script src="daten/ppi-kategorien.js"></script>
 <script src="bereiche/inflation-kacheln.js"></script>
-<script src="motor.js"></script>
+<script>window.SCORE_BEREICH = "infl";</script>
+<script src="daten/score.js"></script>
+<script src="score-anzeige.js?v=20261218"></script>
+<script src="motor.js?v=20261218"></script>
 
 <!-- Einstellungs-Menue (Zahnrad in der Kopfzeile) -->
 <script src="einstellungen.js?v=20261017"></script>
