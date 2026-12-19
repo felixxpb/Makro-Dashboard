@@ -346,8 +346,11 @@ function Get-GscpiPunkte() {
     if ($teile.Count -le $letzteSpalte) { continue }
     $wertRoh = $teile[$letzteSpalte]
     if ([string]::IsNullOrWhiteSpace($wertRoh)) { continue }
-    $datum = [DateTime]::ParseExact($teile[0].Trim(), "d-MMM-yyyy", [Globalization.CultureInfo]::InvariantCulture)
-    $punkte += [ordered]@{ d = $datum.ToString("yyyy-MM-01"); v = [double]$wertRoh }
+    $wert = 0.0
+    if (-not [double]::TryParse($wertRoh, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$wert)) { continue }
+    # Jahr mal vierstellig, mal zweistellig ("30-Sep-1997" oder "30-Sep-97", New York Fed, 2026-12)
+    $datum = [DateTime]::ParseExact($teile[0].Trim(), [string[]]@("d-MMM-yyyy", "d-MMM-yy"), [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None)
+    $punkte += [ordered]@{ d = $datum.ToString("yyyy-MM-01"); v = $wert }
   }
 
   if ($punkte.Count -lt 100) { throw ("GSCPI: nur {0} Werte gelesen, das sieht nach einem Formatwechsel aus." -f $punkte.Count) }
@@ -359,7 +362,7 @@ function Get-GscpiPunkte() {
 $ergebnis = [ordered]@{}
 # Reihen ohne eigene Historie: bauen sich ueber webquellen-verlauf.json auf.
 $ohneHistorie = @("ISM_MFG_EMP", "ISM_SVC_EMP", "ISM_MFG_PRICE", "ISM_SVC_PRICE", "CHALLENGER",
-                  "ISM_MFG_NO", "ISM_MFG_BACKLOG", "ISM_SVC_BUSACT", "NFIB", "CB_CCI", "AHE")
+                  "ISM_MFG_NO", "ISM_MFG_BACKLOG", "ISM_SVC_BUSACT", "ISM_SVC_NO", "NFIB", "CB_CCI", "AHE")
 $warnungen = @()
 
 Write-Host "Hole ISM Manufacturing Employment ..." -NoNewline
@@ -417,6 +420,7 @@ $wachstumTe = @(
   @{ id = "ISM_MFG_NO";      titel = "ISM Manufacturing New Orders";      url = "https://tradingeconomics.com/united-states/ism-manufacturing-new-orders" }
   @{ id = "ISM_MFG_BACKLOG"; titel = "ISM Manufacturing Backlog of Orders"; url = "https://tradingeconomics.com/united-states/ism-manufacturing-backlog-of-orders" }
   @{ id = "ISM_SVC_BUSACT";  titel = "ISM Services Business Activity";    url = "https://tradingeconomics.com/united-states/ism-non-manufacturing-business-activity" }
+  @{ id = "ISM_SVC_NO";      titel = "ISM Services New Orders";           url = "https://tradingeconomics.com/united-states/ism-non-manufacturing-new-orders" }
   @{ id = "NFIB";            titel = "NFIB Small Business Optimism";      url = "https://tradingeconomics.com/united-states/nfib-business-optimism-index" }
 )
 foreach ($w in $wachstumTe) {

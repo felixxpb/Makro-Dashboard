@@ -12,6 +12,9 @@ import io
 import json
 import math
 import os
+import time
+import urllib.error
+import urllib.parse
 import urllib.request
 
 import matplotlib
@@ -44,10 +47,30 @@ DOTS = [(D(2026, 3, 18), [3.4, 3.1, 3.1]), (D(2026, 6, 17), [3.8, 3.6, 3.4]), (D
          (D(2026, 12, 9), [4.1, 4.6, 4.1])]
 
 
-def holen(url):
+def laden(url):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"} if "yahoo" in url else {})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return r.read().decode("utf-8")
+    for versuch in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return r.read().decode("utf-8")
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503, 504) or versuch == 2:
+                raise
+            time.sleep(20)
+
+
+def holen(url):
+    # Der GitHub-Server bekommt von fredgraph.csv oft "403 Forbidden". Ist ein FRED-Schluessel gesetzt,
+    # kommen dieselben Daten deshalb ueber die offizielle Schnittstelle, in dasselbe CSV-Format gebracht.
+    schluessel = os.environ.get("FRED_API_KEY", "").strip()
+    if not (schluessel and url.startswith("https://fred.stlouisfed.org/graph/fredgraph.csv")):
+        return laden(url)
+    q = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
+    p = {"series_id": q["id"][0], "api_key": schluessel, "file_type": "json"}
+    if "cosd" in q:
+        p["observation_start"] = q["cosd"][0]
+    daten = json.loads(laden("https://api.stlouisfed.org/fred/series/observations?" + urllib.parse.urlencode(p)))
+    return f"observation_date,{q['id'][0]}\n" + "".join(f"{o['date']},{o['value']}\n" for o in daten["observations"])
 
 
 def fred(reihe):
