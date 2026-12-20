@@ -81,6 +81,78 @@
   };
   var REGIME_INDEX = { "Bull Steepener": 0, "Bear Steepener": 1, "Bull Flattener": 2, "Bear Flattener": 3 };
 
+  /* =========================================================================
+     Farbwelten: Schieferblau aus dem Hintergrundbild, hell oder dunkel
+     ========================================================================= */
+
+  var HINTERGRUND = null;
+
+  async function ladeHintergrund() {
+    try {
+      var antwort = await fetch("bilder/hg-report.jpg");
+      if (!antwort.ok) { return null; }
+      var blob = await antwort.blob();
+      return await new Promise(function (fertig) {
+        var leser = new FileReader();
+        leser.onload = function () { fertig(leser.result); };
+        leser.onerror = function () { fertig(null); };
+        leser.readAsDataURL(blob);
+      });
+    } catch (e) { return null; }
+  }
+
+  function setzeThema(name, bild) {
+    var d = name === "dunkel";
+    HINTERGRUND = bild || null;
+    var w = d ? {
+      papier: [15, 19, 31], karte: [27, 33, 50], kartenRand: [62, 73, 106], feld: [38, 45, 68],
+      tinte: [236, 239, 248], matt: [180, 189, 214], zart: [140, 151, 184],
+      linie: [60, 70, 100], linieDunkel: [110, 123, 162], raster: [46, 54, 80], bandNull: [96, 108, 146],
+      akzent: [177, 187, 214], band: [65, 75, 108], akzentFlaeche: [45, 54, 84], serie: [132, 155, 240],
+      gut: [94, 200, 140], schlecht: [242, 114, 102], neutralZelle: [58, 66, 94], neutralBalken: [82, 91, 122],
+      pillText: [255, 255, 255]
+    } : {
+      papier: [239, 241, 247], karte: [250, 251, 254], kartenRand: [202, 207, 223], feld: [255, 255, 255],
+      tinte: [18, 23, 40], matt: [72, 81, 110], zart: [110, 120, 152],
+      linie: [190, 196, 213], linieDunkel: [130, 140, 170], raster: [212, 216, 229], bandNull: [186, 192, 212],
+      akzent: [38, 45, 68], band: [38, 45, 68], akzentFlaeche: [218, 222, 236], serie: [84, 104, 178],
+      gut: [30, 122, 76], schlecht: [179, 38, 30], neutralZelle: [222, 225, 236], neutralBalken: [200, 204, 219],
+      pillText: [18, 23, 40]
+    };
+    Object.keys(w).forEach(function (k) { C[k] = w[k]; });
+    C.weiss = [255, 255, 255];
+    C.aufHell = [18, 23, 40];
+
+    function setze(ziel, werte) { werte.forEach(function (v, i) { ziel[i] = v; }); }
+    function je(ziel, werte) { Object.keys(werte).forEach(function (k) { ziel[k] = werte[k]; }); }
+
+    setze(HEAT_ROT, d ? [[[92, 46, 56], C.pillText], [[152, 60, 62], C.pillText], [[196, 70, 62], C.pillText]]
+                      : [[[244, 199, 195], C.pillText], [[231, 137, 127], C.pillText], [[207, 74, 62], C.weiss]]);
+    setze(HEAT_GRUEN, d ? [[[36, 74, 66], C.pillText], [[36, 112, 80], C.pillText], [[42, 148, 96], C.pillText]]
+                        : [[[197, 228, 209], C.pillText], [[127, 194, 155], C.pillText], [[47, 157, 99], C.weiss]]);
+    je(REGIME_FARBE, d ? {
+      "Bull Steepener": [88, 68, 36], "Bear Steepener": [34, 76, 58], "Bull Flattener": [90, 56, 42],
+      "Bear Flattener": [92, 40, 48], "Steepenertwist": [50, 58, 82], "Flattenertwist": [50, 58, 82], "Neutral": [36, 43, 64]
+    } : {
+      "Bull Steepener": [249, 228, 189], "Bear Steepener": [207, 233, 214], "Bull Flattener": [248, 214, 196],
+      "Bear Flattener": [240, 196, 196], "Steepenertwist": [226, 229, 239], "Flattenertwist": [226, 229, 239], "Neutral": [236, 238, 245]
+    });
+    setze(SC_FARBE, d ? [[150, 32, 38], [208, 62, 62], [224, 162, 8], [118, 164, 44], [18, 122, 52]]
+                      : [[122, 15, 15], [208, 59, 59], [224, 160, 0], [122, 168, 42], [0, 99, 0]]);
+    setze(SC_TEXT, d ? [[240, 128, 128], [242, 114, 102], [240, 184, 44], [162, 208, 84], [86, 204, 112]]
+                     : [[122, 15, 15], [181, 46, 46], [160, 106, 0], [74, 114, 14], [0, 99, 0]]);
+    je(STRESS_FARBE, {
+      niedrig: SC_FARBE[4], leicht: SC_FARBE[3], erhoeht: SC_FARBE[2], hoch: SC_FARBE[1], sehrhoch: SC_FARBE[0]
+    });
+    je(STRESS_TEXT, {
+      niedrig: SC_TEXT[4], leicht: SC_TEXT[3], erhoeht: SC_TEXT[2], hoch: SC_TEXT[1], sehrhoch: SC_TEXT[0]
+    });
+    setze(TR_GRUEN, d ? [72, 184, 126] : [31, 122, 77]);
+    setze(TR_ROT, d ? [232, 92, 82] : [179, 38, 30]);
+  }
+
+  var STRESS_TEXT = {};
+
   var SEITE_B = 210, SEITE_H = 297;
   var RAND = 16;
   var INHALT = SEITE_B - RAND * 2;
@@ -226,13 +298,18 @@
   function seitenGrund(doc) {
     fuell(doc, C.papier);
     doc.rect(0, 0, SEITE_B, SEITE_H, "F");
+    if (HINTERGRUND) { doc.addImage(HINTERGRUND, "JPEG", 0, 0, SEITE_B, SEITE_H, "hintergrund", "FAST"); }
   }
 
   function karte(doc, x, y, b, h) {
     fuell(doc, C.karte);
     stift(doc, C.kartenRand);
     doc.setLineWidth(0.2);
-    doc.roundedRect(x, y, b, h, 1.8, 1.8, "FD");
+    doc.saveGraphicsState();
+    doc.setGState(new doc.GState({ opacity: 0.91 }));
+    doc.roundedRect(x, y, b, h, 1.8, 1.8, "F");
+    doc.restoreGraphicsState();
+    doc.roundedRect(x, y, b, h, 1.8, 1.8, "S");
   }
 
   function dreieck(doc, mitteX, mitteY, diff, groesse) {
@@ -244,6 +321,21 @@
     } else {
       doc.triangle(mitteX, mitteY + h / 2, mitteX - h / 2, mitteY - h / 2, mitteX + h / 2, mitteY - h / 2, "F");
     }
+  }
+
+  function zahlKasten(doc, x, y, b, h, e) {
+    fuell(doc, e.g > 0 ? HEAT_GRUEN[1][0] : e.g < 0 ? HEAT_ROT[1][0] : C.neutralZelle);
+    doc.roundedRect(x, y, b, h, 1, 1, "F");
+    var mitte = y + h / 2, cx = x + b / 2;
+    tinte(doc, e.g ? C.pillText : C.matt);
+    schrift(doc, 6.6, "bold");
+    var tb = doc.getTextWidth(e.text);
+    doc.text(e.text, cx + (e.g ? 1.3 : 0), mitte + 0.8, { align: "center" });
+    if (!e.g) { return; }
+    var px = cx + 1.3 - tb / 2 - 1.7, py = mitte - 0.1, r = 0.9;
+    fuell(doc, C.pillText);
+    if (e.g > 0) { doc.triangle(px, py - r, px - r, py + r, px + r, py + r, "F"); }
+    else { doc.triangle(px, py + r, px - r, py - r, px + r, py - r, "F"); }
   }
 
   function farbeFuerDiff(diff) {
@@ -486,7 +578,7 @@
   function zeileBerechnen(k) {
     var M = window.MOTOR;
     var punkte = M.punkteVon(k);
-    if (!punkte.length) { return { titel: k.titel, leer: true, d: [] }; }
+    if (!punkte.length) { return { schluessel: k.schluessel, titel: k.titel, leer: true, d: [] }; }
     var art = M.frequenzArt(k);
     var letzter = punkte[punkte.length - 1];
     var d = [1, 3, 6].map(function (n) {
@@ -496,6 +588,7 @@
       return { diff: diff, g: M.gerundet(diff, k.format), text: M.veraenderungText(diff, k.format) };
     });
     return {
+      schluessel: k.schluessel,
       titel: k.titel,
       aktuell: M.zahl(letzter.v, k.format),
       einheit: M.einheitVon(k) || "",
@@ -525,15 +618,219 @@
   }
 
   /* =========================================================================
+     7b. USD-Score
+     ========================================================================= */
+
+  var SC_FARBE = [[122, 15, 15], [208, 59, 59], [224, 160, 0], [122, 168, 42], [0, 99, 0]];
+  var SC_TEXT  = [[122, 15, 15], [181, 46, 46], [168, 112, 0], [79, 122, 16], [0, 99, 0]];
+  var SC_NAMEN = ["Sehr schwach", "Schwach", "Neutral", "Stark", "Sehr stark"];
+  var SC_BEREICHE = [
+    { id: "zins",     name: "Zinsen" },
+    { id: "infl",     name: "Inflation" },
+    { id: "arbeit",   name: "Arbeitsmarkt" },
+    { id: "wachstum", name: "Wachstum" }
+  ];
+
+  /* Je Tabelle: Gruppen mit Gewicht; Zeile = [Kennzahl-Schluessel im Report, Score-Schluessel, Gewicht im Block].
+     Zwei Kennzahlen in einem Block teilen sich Gewicht und Score. */
+  function block(z, k, w) { return { zeilen: z, score: k, w: w }; }
+  var SC_TABELLEN = {
+    arbeit: { score: "arbeit", gruppen: [
+      { n: "Vorlaufend", bloecke: [block(["ISM_MFG_EMP"], "ism_m", 37 * 0.14), block(["ISM_SVC_EMP"], "ism_s", 37 * 0.26),
+        block(["CHALLENGER"], "chal", 37 * 0.375), block(["ICSA"], "claims", 37 * 0.225)] },
+      { n: "Angebot und Nachfrage", bloecke: [block(["JTSJOR", "JTSHIR"], "ka", 10), block(["JTSTSR", "JTSQUR"], "kb", 10),
+        block(["CES0500000003", "ECIALLCIV"], "kc", 10)] },
+      { n: "Beschäftigung", bloecke: [block(["PAYEMS"], "nfp", 16.5), block(["UNRATE"], "urate", 16.5)] }
+    ] },
+    infl: { score: "infl", gruppen: [
+      { n: "Verbraucherpreise", bloecke: [block(["CPIAUCSL"], "cpi", 10.92), block(["CPILFESL"], "core", 13.08)] },
+      { n: "Erzeugerpreise", bloecke: [block(["PPIFIS"], "ppi", 7.735), block(["PPIFES"], "cppi", 9.265)] },
+      { n: "ISM Preise", bloecke: [block(["ISM_MFG_PRICE"], "ism_m", 5.25), block(["ISM_SVC_PRICE"], "ism_s", 9.75)] },
+      { n: "Erwartungen", bloecke: [block(["T5YIE"], "be", 8), block(["T5YIFR"], "ff", 6), block(["MICH"], "mich", 3)] },
+      { n: "Lieferketten und Öl", bloecke: [block(["GSCPI"], "gscpi", 7), block(["DCOILBRENTEU"], "brent", 20)] },
+      { n: "Ohne Score-Anteil", bloecke: [block(["M2SL"], null, 0), block(["ECIALLCIV"], null, 0)] }
+    ] },
+    wachs: { score: "wachstum", gruppen: [
+      { n: "Bruttoinlandsprodukt", bloecke: [block(["A191RL1Q225SBEA"], "gdp", 12), block(["GDPNOW"], "gdpnow", 18)] },
+      { n: "ISM Aufträge", bloecke: [block(["ISM_MFG_NO"], "no", 27.5 / 3), block(["ISM_MFG_BACKLOG"], "bl", 27.5 / 3),
+        block(["ISM_SVC_BUSACT"], "ba", 27.5 / 3)] },
+      { n: "Harte Aufträge", bloecke: [block(["DGORDER"], "dg", 5), block(["DG_ORDER_SHIP"], "ratio", 5)] },
+      { n: "Stimmung", bloecke: [block(["CB_CCI"], "cb", 9), block(["MICH_ICE"], "mich", 3.375), block(["NFIB"], "nfib", 10.125)] },
+      { n: "Frühindikator", bloecke: [block(["OECD_CLI"], "gE", 10)] },
+      { n: "Ohne Score-Anteil", bloecke: [block(["PERMIT"], null, 0), block(["MORTGAGE30US"], null, 0)] }
+    ] },
+    zins: { score: "zins", gruppen: [
+      { n: "Leitzins und Fed", bloecke: [block(["FED_LEITZINS"], "n12", 33 * 0.65), block(["DOTPLOT"], "n3", 33 * 0.35)] },
+      { n: "Zinserwartungen", bloecke: [block(["DGS2"], "n13", 17.5), block(["DGS2_ABSTAND"], "n14", 17.5)] },
+      { n: "Anleihen und Renditen", bloecke: [block(["DFII10"], "n18", 12), block(["T10YIE"], "n19", 8.8),
+        block(["THREEFYTP10"], "n23", 4.8), block(["ZB_FUTURE"], "n24", 6.4)] }
+    ] }
+  };
+
+  function scZone(v) { return Math.min(4, Math.max(0, Math.floor(v / 20))); }
+  function sc1(v) { return v === null ? "–" : zahlDe(v, 1); }
+
+  function isoPlus(iso, tage, monate) {
+    var d = new Date(iso + "T12:00:00Z");
+    if (tage) { d.setUTCDate(d.getUTCDate() + tage); }
+    if (monate) { d.setUTCMonth(d.getUTCMonth() + monate); }
+    return d.toISOString().slice(0, 10);
+  }
+
+  /* Juengster Wert einer Score-Reihe bis einschliesslich Tag (ohne Tag: juengster ueberhaupt) */
+  function scoreAm(spalte, bis) {
+    var D = window.SCORE_DATEN;
+    var r = D && D.reihen && D.reihen[spalte];
+    if (!r) { return null; }
+    for (var i = D.tage.length - 1; i >= 0; i--) {
+      if (bis && D.tage[i] > bis) { continue; }
+      if (r[i] !== null && r[i] !== undefined) { return { v: r[i], d: D.tage[i] }; }
+    }
+    return null;
+  }
+  function wertAm(spalte, bis) { var e = scoreAm(spalte, bis); return e ? e.v : null; }
+
+  /* Gesamtscore = juengster Wert je Bereich (bis zum Tag) x Gewicht, damit Seite 1 und Tabellen zusammenpassen */
+  function gesamtAm(bis) {
+    var g = window.SCORE_DATEN.gewichte, summe = 0;
+    for (var i = 0; i < SC_BEREICHE.length; i++) {
+      var v = wertAm(SC_BEREICHE[i].id, bis);
+      if (v === null) { return null; }
+      summe += v * g[SC_BEREICHE[i].id] / 100;
+    }
+    return Math.round(summe * 10) / 10;
+  }
+
+  /* Einzelwerte gibt es nur zum letzten Stand: bei einem Stichtag davor bleiben sie leer */
+  function einzelScore(bereich, schluessel) {
+    var D = window.SCORE_DATEN;
+    var e = D && D.komp && D.komp[bereich] && D.komp[bereich][schluessel];
+    if (!e || (window.STICHTAG && e.datum > window.STICHTAG)) { return null; }
+    return e.wert;
+  }
+
+  function scoreBalken(doc, x, y, b, h, v) {
+    fuell(doc, C.raster);
+    doc.roundedRect(x, y, b, h, h / 2, h / 2, "F");
+    if (v === null) { return; }
+    fuell(doc, SC_FARBE[scZone(v)]);
+    doc.roundedRect(x, y, Math.max(h, b * v / 100), h, h / 2, h / 2, "F");
+  }
+
+  function zeichneScore(doc, y) {
+    var ges = { v: gesamtAm(window.STICHTAG) };
+    if (ges.v === null) { return y; }
+    var stand = SC_BEREICHE.map(function (b) { return scoreAm(b.id, window.STICHTAG).d; }).sort().pop();
+    var zurueck = [
+      { kurz: "1 WOCHE", spalte: "1 WOCHE", d: isoPlus(stand, -7, 0) },
+      { kurz: "1 MONAT", spalte: "1 MONAT", d: isoPlus(stand, 0, -1) },
+      { kurz: "3 MONATE", spalte: "3 MON.", d: isoPlus(stand, 0, -3) }
+    ];
+
+    y = abschnitt(doc, y, "USD-Score · Stand " + isoKurz(stand));
+    var H = 64, lb = 72;
+    karte(doc, RAND, y, lb, H);
+    karte(doc, RAND + lb + 3, y, INHALT - lb - 3, H);
+
+    /* Barometer */
+    var cx = RAND + lb / 2, cy = y + 24, r1 = 13.5, r2 = 19;
+    function winkel(v) { return -Math.PI / 2 + Math.PI * v / 100; }
+    for (var i = 0; i < 5; i++) {
+      ringSegment(doc, cx, cy, r1, r2, winkel(i * 20) + 0.012, winkel(i * 20 + 20) - 0.012, SC_FARBE[i]);
+    }
+    tinte(doc, C.zart);
+    schrift(doc, 5.5);
+    [0, 20, 40, 60, 80, 100].forEach(function (v) {
+      var a = winkel(v), rr = r2 + 2.8;
+      doc.text(String(v), cx + rr * Math.sin(a), cy - rr * Math.cos(a) + 0.8, { align: "center" });
+    });
+    var an = winkel(Math.min(100, ges.v));
+    stift(doc, C.tinte);
+    doc.setLineWidth(0.8);
+    doc.line(cx, cy, cx + (r1 - 1.5) * Math.sin(an), cy - (r1 - 1.5) * Math.cos(an));
+    fuell(doc, C.tinte);
+    doc.circle(cx, cy, 1.5, "F");
+    tinte(doc, SC_TEXT[scZone(ges.v)]);
+    schrift(doc, 20, "bold");
+    doc.text(sc1(ges.v), cx, cy + 9.5, { align: "center" });
+    schrift(doc, 7.5, "bold");
+    doc.text(SC_NAMEN[scZone(ges.v)], cx, cy + 14, { align: "center" });
+
+    /* Stand vor 1 Woche, 1 Monat, 3 Monaten */
+    var kb = (lb - 8 - 4) / 3;
+    zurueck.forEach(function (z, i) {
+      var x = RAND + 4 + i * (kb + 2), v = gesamtAm(z.d);
+      fuell(doc, C.feld);
+      stift(doc, C.kartenRand);
+      doc.setLineWidth(0.2);
+      doc.roundedRect(x, y + 45, kb, 15, 1.2, 1.2, "FD");
+      tinte(doc, C.matt);
+      schrift(doc, 5, "bold");
+      doc.text("VOR " + z.kurz, x + kb / 2, y + 49.5, { align: "center" });
+      tinte(doc, v === null ? C.zart : SC_TEXT[scZone(v)]);
+      schrift(doc, 12, "bold");
+      doc.text(sc1(v), x + kb / 2, y + 56.5, { align: "center" });
+    });
+
+    /* Bereiche */
+    var x0 = RAND + lb + 7, xe = RAND + INHALT - 4;
+    var sp = { gew: x0 + 33, balken: x0 + 38.5, heute: x0 + 60 };
+    var alt = [xe - 23, xe - 11.5, xe];
+    var trenn1 = x0 + 36, trenn2 = x0 + 63.5;
+    tinte(doc, C.tinte);
+    schrift(doc, 6.2, "bold");
+    doc.text("BEREICH", x0, y + 7);
+    doc.text("GEWICHT", sp.gew, y + 7, { align: "right" });
+    doc.text("HEUTE", sp.heute, y + 7, { align: "right" });
+    doc.text("STAND VOR", (trenn2 + xe) / 2, y + 4, { align: "center" });
+    ["1 WO.", "1 MON.", "3 MON."].forEach(function (n, i) { doc.text(n, alt[i], y + 7, { align: "right" }); });
+    haarlinie(doc, x0, y + 9.2, xe, C.tinte, 0.4);
+    [trenn1, trenn2].forEach(function (x) {
+      stift(doc, C.linieDunkel);
+      doc.setLineWidth(0.45);
+      doc.line(x, y + 3, x, y + 60.5);
+    });
+
+    var yy = y + 16.5;
+    var gewichte = window.SCORE_DATEN.gewichte;
+    SC_BEREICHE.concat([{ id: "kombi4", name: "Gesamt" }]).forEach(function (b) {
+      var gesamt = b.id === "kombi4";
+      var v = gesamt ? ges.v : wertAm(b.id, stand);
+      tinte(doc, C.tinte);
+      schrift(doc, gesamt ? 8 : 7.2, "bold");
+      doc.text(b.name, x0, yy);
+      if (!gesamt) {
+        schrift(doc, 7.2, "bold");
+        doc.text(zahlDe(gewichte[b.id], gewichte[b.id] % 1 ? 1 : 0) + " %", sp.gew, yy, { align: "right" });
+        scoreBalken(doc, sp.balken, yy - 2.3, 11, 2.6, v);
+      }
+      tinte(doc, v === null ? C.zart : SC_TEXT[scZone(v)]);
+      schrift(doc, gesamt ? 10 : 8.5, "bold");
+      doc.text(sc1(v), sp.heute, yy, { align: "right" });
+      zurueck.forEach(function (z, i) {
+        var a = gesamt ? gesamtAm(z.d) : wertAm(b.id, z.d);
+        tinte(doc, a === null ? C.zart : SC_TEXT[scZone(a)]);
+        schrift(doc, 7.2);
+        doc.text(sc1(a), alt[i], yy, { align: "right" });
+      });
+      /* vor der Gesamtzeile eine kraeftigere Linie */
+      var vorGesamt = b.id === "wachstum";
+      haarlinie(doc, x0, yy + 3.8, xe, vorGesamt ? C.tinte : C.linie, vorGesamt ? 0.4 : 0.12);
+      yy += 10;
+    });
+    return y + H + 7;
+  }
+
+  /* =========================================================================
      8. FIST 5 auf einen Blick
      ========================================================================= */
 
   var FIST = [
-    { bereich: "arbeit", index: 0, name: "Nonfarm Payrolls" },
-    { bereich: "infl",   index: 0, name: "CPI Headline" },
-    { bereich: "wachs",  index: 0, name: "US GDP" },
-    { bereich: "zins",   index: 0, name: "FED Leitzins" },
-    { bereich: "plumb",  index: 0, name: "VIX" }
+    { bereich: "arbeit", schluessel: "PAYEMS", name: "Nonfarm Payrolls" },
+    { bereich: "infl", schluessel: "CPIAUCSL", name: "CPI Headline" },
+    { bereich: "wachs", schluessel: "A191RL1Q225SBEA", name: "US GDP" },
+    { bereich: "zins", schluessel: "FED_LEITZINS", name: "FED Leitzins" },
+    { bereich: "plumb", schluessel: "VIXCLS", name: "VIX" }
   ];
 
   function trendBalken(doc, x, y, b, h, t) {
@@ -550,14 +847,28 @@
     });
   }
 
+  /* Halbkreis: links steigend (gruen), Mitte unveraendert, rechts fallend (rot) */
+  function trendBogen(doc, cx, cy, r1, r2, t) {
+    var summe = (t.up + t.flat + t.down) || 1;
+    var teile = [[t.up, C.gut], [t.flat, C.neutralBalken], [t.down, C.schlecht]].filter(function (e) { return e[0] > 0; });
+    var a = -Math.PI / 2;
+    teile.forEach(function (e) {
+      var spanne = Math.PI * e[0] / summe;
+      var pad = teile.length > 1 ? 0.025 : 0;
+      ringSegment(doc, cx, cy, r1, r2, a + pad, a + spanne - pad, e[1]);
+      a += spanne;
+    });
+  }
+
   function zeichneFist(doc, y) {
     y = abschnitt(doc, y, "FIST 5 – auf einen Blick");
     var luecke = 3;
     var b = (INHALT - luecke * 4) / 5;
-    var h = 41;
+    var h = 42;
+    var scoreSpalte = { arbeit: "arbeit", infl: "infl", wachs: "wachstum", zins: "zins" };
     FIST.forEach(function (f, i) {
       var bereich = BEREICHE[f.bereich];
-      var z = bereich && bereich.zeilen[f.index];
+      var z = bereich && bereich.zeilen.filter(function (r) { return r.schluessel === f.schluessel; })[0];
       var x = RAND + i * (b + luecke);
       karte(doc, x, y, b, h);
       tinte(doc, C.akzent);
@@ -570,25 +881,37 @@
       tinte(doc, C.tinte);
       schrift(doc, 13, "bold");
       doc.text(z.aktuell, x + 2.5, y + 16.5);
-      var w = doc.getTextWidth(z.aktuell);
       tinte(doc, C.matt);
       schrift(doc, 5.4);
-      if (z.einheit) { doc.text(z.einheit, x + 3.5 + w, y + 16.5); }
-      zeichneVerlauf(doc, x + 2.5, y + 19.5, b - 5, 11, z.punkte, { flaeche: true, maxPunkte: 70, dick: 0.3 });
-      trendBalken(doc, x + 2.5, y + 33, b - 5, 1.8, bereich.trend);
-      schrift(doc, 5.6, "bold");
+      if (z.einheit) { doc.text(z.einheit, x + 2.5, y + 20); }
+      var sv = scoreSpalte[f.bereich] ? wertAm(scoreSpalte[f.bereich], window.STICHTAG) : null;
+      if (sv !== null) {
+        fuell(doc, C.feld);
+        stift(doc, SC_FARBE[scZone(sv)]);
+        doc.setLineWidth(0.3);
+        doc.roundedRect(x + b - 12.3, y + 11.8, 10, 8.2, 1.2, 1.2, "FD");
+        tinte(doc, SC_TEXT[scZone(sv)]);
+        schrift(doc, 7.5, "bold");
+        doc.text(sc1(sv), x + b - 7.3, y + 15.9, { align: "center" });
+        tinte(doc, C.zart);
+        schrift(doc, 4);
+        doc.text("SCORE", x + b - 7.3, y + 18.7, { align: "center" });
+      }
+      var cx = x + b / 2, cy = y + 34.5;
+      trendBogen(doc, cx, cy, 7.5, 12, bereich.trend);
+      schrift(doc, 6.4, "bold");
       tinte(doc, C.gut);
-      doc.text(String(bereich.trend.up), x + 2.5, y + 38);
-      tinte(doc, C.schlecht);
-      doc.text(String(bereich.trend.down), x + b / 2, y + 38, { align: "center" });
+      doc.text(String(bereich.trend.up), cx - 9.75, y + 39, { align: "center" });
       tinte(doc, C.matt);
-      doc.text(String(bereich.trend.flat), x + b - 2.5, y + 38, { align: "right" });
+      doc.text(String(bereich.trend.flat), cx, y + 39, { align: "center" });
+      tinte(doc, C.schlecht);
+      doc.text(String(bereich.trend.down), cx + 9.75, y + 39, { align: "center" });
     });
     y += h + 4;
 
     /* Legende */
     var lx = RAND;
-    [[C.gut, "steigend"], [C.schlecht, "fallend"], [C.neutralBalken, "unverändert"]].forEach(function (e) {
+    [[C.gut, "steigend (links)"], [C.neutralBalken, "unverändert (Mitte)"], [C.schlecht, "fallend (rechts)"]].forEach(function (e) {
       fuell(doc, e[0]);
       doc.rect(lx, y - 2, 2.2, 2.2, "F");
       tinte(doc, C.matt);
@@ -597,7 +920,155 @@
       lx += 3.4 + doc.getTextWidth(e[1]) + 5;
     });
     doc.text("3-Monats-Trend aller Kennzahlen des Bereichs", lx, y);
-    return y + 9;
+    return y + 10;
+  }
+
+  /* =========================================================================
+     8b. Bereichstabellen mit Einzel-Scores
+     ========================================================================= */
+
+  var SZ_H = 5.5, SG_H = 6;
+
+  function scoreTabellenHoehe(id) {
+    var h = 10.2;
+    SC_TABELLEN[id].gruppen.forEach(function (g) {
+      h += SG_H;
+      g.bloecke.forEach(function (bl) { h += bl.zeilen.length * SZ_H; });
+    });
+    return h;
+  }
+
+  function dotPlotZeile() {
+    var d = window.ZINSEN_DATEN && window.ZINSEN_DATEN.dotplot;
+    if (!d || !d.ziele || !d.ziele.length || (window.STICHTAG && d.rundeDatum > window.STICHTAG)) {
+      return { titel: "FOMC Dot Plot (Median)", leer: false, aktuell: "–", d: [null, null, null] };
+    }
+    return { titel: "FOMC Dot Plot (Median " + d.ziele[0].jahr + ")", aktuell: zahlDe(d.ziele[0].wert, 1), d: [null, null, null] };
+  }
+
+  function scoreZeile(doc, y, z) {
+    var m = y + SZ_H / 2 + 0.9;
+    tinte(doc, C.tinte);
+    schrift(doc, 6.9);
+    doc.text(doc.splitTextToSize(z.titel, 52)[0], RAND + 1.5, m);
+    if (z.leer) {
+      tinte(doc, C.zart);
+      doc.text("keine Daten", RAND + 56, m);
+      return;
+    }
+    tinte(doc, C.tinte);
+    schrift(doc, 7.2, "bold");
+    doc.text(z.aktuell, 82, m, { align: "right" });
+    z.d.forEach(function (e, i) {
+      var zx = 86 + i * 14.5;
+      if (!e) {
+        tinte(doc, C.zart);
+        schrift(doc, 6.4);
+        doc.text("–", zx + 6.5, m, { align: "center" });
+        return;
+      }
+      fuell(doc, e.g > 0 ? HEAT_GRUEN[1][0] : e.g < 0 ? HEAT_ROT[1][0] : C.neutralZelle);
+      doc.roundedRect(zx, y + 0.8, 13, SZ_H - 1.6, 0.8, 0.8, "F");
+      tinte(doc, e.g ? C.pillText : C.matt);
+      schrift(doc, 6.2, "bold");
+      doc.text(e.text, zx + 6.5, m - 0.1, { align: "center" });
+    });
+  }
+
+  function zeichneScoreTabelle(doc, y, id) {
+    var bereich = BEREICHE[id];
+    var cfg = SC_TABELLEN[id];
+    zustand.bereich = bereich.name;
+    y = platzPruefen(doc, y, scoreTabellenHoehe(id) + 1);
+
+    /* ruhige Flaeche hinter der Tabelle, damit der Hintergrund nicht durch die Zahlen scheint */
+    karte(doc, RAND - 3, y - 5.5, INHALT + 6, scoreTabellenHoehe(id) + 6);
+
+    /* Bereichs-Ueberschrift als dunkles Band */
+    var kopf = scoreAm(cfg.score, window.STICHTAG);
+    fuell(doc, C.band);
+    doc.roundedRect(RAND, y - 4.2, INHALT, 7.8, 1.2, 1.2, "F");
+    tinte(doc, C.weiss);
+    schrift(doc, 10.5, "bold");
+    doc.text(bereich.name.toUpperCase(), RAND + 3.5, y + 1.1);
+    if (kopf) {
+      var text = "Score " + sc1(kopf.v) + " · " + SC_NAMEN[scZone(kopf.v)] + " · Stand " + isoKurz(kopf.d);
+      schrift(doc, 7.2, "bold");
+      var tb = doc.getTextWidth(text) + 5;
+      fuell(doc, C.feld);
+      doc.roundedRect(RAND + INHALT - tb - 1.5, y - 2.7, tb, 4.8, 1, 1, "F");
+      tinte(doc, SC_TEXT[scZone(kopf.v)]);
+      doc.text(text, RAND + INHALT - 4, y + 0.6, { align: "right" });
+    }
+    y += 7.8;
+
+    /* Spaltenkoepfe */
+    tinte(doc, C.tinte);
+    schrift(doc, 6.6, "bold");
+    doc.text("KENNZAHL", RAND + 1.5, y);
+    doc.text("AKTUELL", 82, y, { align: "right" });
+    ["1M", "3M", "6M"].forEach(function (n, i) { doc.text(n, 92.5 + i * 14.5, y, { align: "center" }); });
+    doc.text("GEWICHT", 141, y, { align: "right" });
+    doc.text("USD-SCORE", 145, y);
+    haarlinie(doc, RAND, y + 1.8, RAND + INHALT, C.tinte, 0.45);
+    y += 2.4;
+
+    cfg.gruppen.forEach(function (g) {
+      /* Gruppe als helles Band mit Akzentstrich */
+      fuell(doc, C.akzentFlaeche);
+      doc.rect(RAND, y + 1, INHALT, 4.8, "F");
+      fuell(doc, C.akzent);
+      doc.rect(RAND, y + 1, 1.4, 4.8, "F");
+      tinte(doc, C.tinte);
+      schrift(doc, 6.6, "bold");
+      doc.text(g.n.toUpperCase(), RAND + 3.5, y + 4.4);
+      y += SG_H;
+      g.bloecke.forEach(function (bl) {
+        var hb = bl.zeilen.length * SZ_H;
+        bl.zeilen.forEach(function (schluessel, k) {
+          var z = schluessel === "DOTPLOT" ? dotPlotZeile()
+            : bereich.zeilen.filter(function (r) { return r.schluessel === schluessel; })[0];
+          if (z) { scoreZeile(doc, y + k * SZ_H, z); }
+        });
+        var m = y + hb / 2;
+        if (bl.score) {
+          var v = einzelScore(cfg.score, bl.score);
+          tinte(doc, C.zart);
+          schrift(doc, 5.8);
+          doc.text(zahlDe(bl.w, 1) + " %", 141, m + 0.9, { align: "right" });
+          scoreBalken(doc, 145, m - 1.4, 33, 2.8, v);
+          tinte(doc, v === null ? C.zart : SC_TEXT[scZone(v)]);
+          schrift(doc, 8.2, "bold");
+          doc.text(sc1(v), 193, m + 1.2, { align: "right" });
+          if (bl.zeilen.length > 1) {
+            stift(doc, C.zart);
+            doc.setLineWidth(0.4);
+            doc.line(129.5, y + 1, 129.5, y + hb - 1);
+          }
+        } else {
+          tinte(doc, C.zart);
+          schrift(doc, 5.8);
+          doc.text("–", 141, m + 0.9, { align: "right" });
+        }
+        haarlinie(doc, RAND, y + hb, RAND + INHALT, C.linie, 0.15);
+        y += hb;
+      });
+    });
+    return y + 7;
+  }
+
+  function scoreLesart(doc, y) {
+    y = platzPruefen(doc, y, 24);
+    karte(doc, RAND, y, INHALT, 21);
+    tinte(doc, C.matt);
+    schrift(doc, 6, "bold");
+    doc.text("LESART", RAND + 4, y + 5);
+    tinte(doc, C.tinte);
+    schrift(doc, 6.6);
+    doc.text("Felder 1M / 3M / 6M: Richtung der Zahl (grün gestiegen, rot gefallen).", RAND + 4, y + 9.6);
+    doc.text("USD-Score (0 schwach, 100 sehr stark): Wirkung auf den Dollar. Eine gefallene Zahl kann deshalb einen hohen Score haben.", RAND + 4, y + 13.8);
+    doc.text("Gewicht = Anteil am Score des Bereichs. Senkrechter Strich = zwei Kennzahlen teilen sich einen Score.", RAND + 4, y + 18);
+    return y + 27;
   }
 
   /* =========================================================================
@@ -692,11 +1163,7 @@
         schrift(doc, 6.4, "bold");
         doc.text(e.text, cx, mitte + 0.8, { align: "center" });
       } else {
-        tinte(doc, farbeFuerDiff(e.g));
-        schrift(doc, 6.6, "bold");
-        var tb = doc.getTextWidth(e.text);
-        doc.text(e.text, cx + (e.g ? 1 : 0), mitte + 0.8, { align: "center" });
-        dreieck(doc, cx + (e.g ? 1 : 0) - tb / 2 - 1.5, mitte - 0.2, e.g, 1.9);
+        zahlKasten(doc, zx + 1.2, y + 0.7, T.cw - 2.4, ZEILE_H - 1.4, e);
       }
     });
 
@@ -708,6 +1175,7 @@
     var bereich = BEREICHE[id];
     zustand.bereich = bereich.name;
     y = platzPruefen(doc, y, 6.2 + 4.4 + ZEILE_H * 2);
+    karte(doc, RAND - 3, y - 3.8, INHALT + 6, Math.min(UNTERKANTE - y + 5, 16 + bereich.zeilen.length * ZEILE_H));
     y = gruppenKopf(doc, y, bereich, false);
     y = tabellenKopf(doc, y) + 0.4;
     bereich.zeilen.forEach(function (z) {
@@ -744,7 +1212,7 @@
   }
 
   /* =========================================================================
-     10. Uebersicht: Donuts, Balance, Datenfrische
+     10. Trend: Score-Verlauf, Weg auf der Skala, Wochen-Streifen, Termine
      ========================================================================= */
 
   function ringSegment(doc, cx, cy, r1, r2, a0, a1, farbe) {
@@ -765,91 +1233,309 @@
   }
 
   var REIHENFOLGE = ["arbeit", "infl", "wachs", "zins", "plumb"];
+  var TR_BEREICHE = [{ id: "kombi4", name: "Gesamt" }].concat(SC_BEREICHE);
+  var TR_GRUEN = [31, 122, 77], TR_ROT = [179, 38, 30];
 
-  function zeichneUebersicht(doc, y) {
-    y = platzPruefen(doc, y, 110);
-    zustand.bereich = "Übersicht";
-    y = abschnitt(doc, y, "Trend-Verteilung je Bereich (3 Monate)");
+  function mischen(a, b, t) {
+    return [0, 1, 2].map(function (i) { return Math.round(a[i] * (1 - t) + b[i] * t); });
+  }
+  function wertTag(id, d) { return id === "kombi4" ? gesamtAm(d) : wertAm(id, d); }
+  function vieleck(doc, pts, art) {
+    var seg = [];
+    for (var i = 1; i < pts.length; i++) { seg.push([pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]]); }
+    doc.lines(seg, pts[0][0], pts[0][1], [1, 1], art, art === "F");
+  }
+  function skala(werte, rand) {
+    var w = werte.filter(function (v) { return v !== null; });
+    return {
+      lo: Math.min(30, Math.floor((Math.min.apply(null, w) - rand) / 10) * 10),
+      hi: Math.max(90, Math.ceil((Math.max.apply(null, w) + (rand ? 3 : 0)) / 10) * 10)
+    };
+  }
+  function legendeZeile(doc, y, teile) {
+    var x = RAND;
+    schrift(doc, 5.8);
+    teile.forEach(function (t) {
+      if (t[0]) { fuell(doc, t[0]); doc.rect(x, y - 2.1, 2.2, 2.2, "F"); x += 3.4; }
+      tinte(doc, C.matt);
+      schrift(doc, 5.8);
+      doc.text(t[1], x, y);
+      x += doc.getTextWidth(t[1]) + 5;
+    });
+  }
 
-    var luecke = 3;
-    var b = (INHALT - luecke * 4) / 5;
-    var h = 40;
+  /* 1C: fuenf Verlaeufe, Flaeche um die 50-Punkte-Mitte */
+  function trendVerlauf(doc, y, stand) {
+    var D = window.SCORE_DATEN;
+    var ab = isoPlus(stand, 0, -6);
+    var tage = D.tage.filter(function (t) { return t >= ab && t <= stand; });
+    var reihen = TR_BEREICHE.map(function (b) { return tage.map(function (t) { return wertTag(b.id, t); }); });
+    var sk = skala([].concat.apply([], reihen), 0);
+    var bw = 34, lue = 2, h = 56;
+    y = abschnitt(doc, y, "USD-Score · Verlauf über 6 Monate (Skala " + sk.lo + " bis " + sk.hi + ")");
+    TR_BEREICHE.forEach(function (b, p) {
+      var x = RAND + p * (bw + lue);
+      var werte = reihen[p];
+      var v = wertTag(b.id, stand), alt = wertTag(b.id, isoPlus(stand, 0, -3));
+      karte(doc, x, y, bw, h);
+      if (b.id === "kombi4") {
+        stift(doc, C.akzent);
+        doc.setLineWidth(0.5);
+        doc.roundedRect(x, y, bw, h, 1.8, 1.8, "S");
+      }
+      tinte(doc, C.akzent);
+      schrift(doc, 6.5, "bold");
+      doc.text(b.name.toUpperCase(), x + 2.5, y + 5);
+      tinte(doc, v === null ? C.zart : SC_TEXT[scZone(v)]);
+      schrift(doc, 17, "bold");
+      doc.text(sc1(v), x + 2.5, y + 12);
+
+      var px = x + 6, pw = bw - 8.5, py = y + 16, ph = 32;
+      var Y = function (w) { return py + ph - (w - sk.lo) / (sk.hi - sk.lo) * ph; };
+      var mitte = Y(50);
+      [30, 50, 70, 90].forEach(function (s) {
+        haarlinie(doc, px, Y(s), px + pw, s === 50 ? C.tinte : C.linie, s === 50 ? 0.25 : 0.15);
+        tinte(doc, C.zart);
+        schrift(doc, 4.8);
+        doc.text(String(s), px - 0.8, Y(s) + 0.6, { align: "right" });
+      });
+
+      /* Verlauf an der 50 in Abschnitte teilen */
+      var pts = [];
+      werte.forEach(function (w, j) {
+        if (w !== null) { pts.push([px + pw * j / Math.max(1, werte.length - 1), Y(w), w >= 50]); }
+      });
+      var laeufe = [], lauf = null;
+      pts.forEach(function (pt, j) {
+        if (!lauf) { lauf = { oben: pt[2], pts: [pt] }; return; }
+        if (pt[2] !== lauf.oben) {
+          var vor = pts[j - 1];
+          var t = (mitte - vor[1]) / ((pt[1] - vor[1]) || 1);
+          var s = [vor[0] + (pt[0] - vor[0]) * t, mitte];
+          lauf.pts.push(s);
+          laeufe.push(lauf);
+          lauf = { oben: pt[2], pts: [s, pt] };
+        } else {
+          lauf.pts.push(pt);
+        }
+      });
+      if (lauf) { laeufe.push(lauf); }
+      laeufe.forEach(function (l) {
+        if (l.pts.length < 2) { return; }
+        var farbe = l.oben ? TR_GRUEN : TR_ROT;
+        fuell(doc, mischen(C.karte, farbe, 0.28));
+        vieleck(doc, [[l.pts[0][0], mitte]].concat(l.pts, [[l.pts[l.pts.length - 1][0], mitte]]), "F");
+      });
+      haarlinie(doc, px, mitte, px + pw, C.tinte, 0.25);
+      laeufe.forEach(function (l) {
+        if (l.pts.length < 2) { return; }
+        stift(doc, l.oben ? TR_GRUEN : TR_ROT);
+        doc.setLineWidth(0.45);
+        doc.setLineJoin(1);
+        vieleck(doc, l.pts, "S");
+        doc.setLineJoin(0);
+      });
+      if (pts.length) {
+        fuell(doc, C.tinte);
+        stift(doc, C.karte);
+        doc.setLineWidth(0.3);
+        doc.circle(pts[pts.length - 1][0], pts[pts.length - 1][1], 0.9, "FD");
+      }
+      tinte(doc, C.zart);
+      schrift(doc, 5);
+      doc.text(ab.slice(5, 7) + "/" + ab.slice(2, 4), px, py + ph + 3);
+      doc.text(stand.slice(5, 7) + "/" + stand.slice(2, 4), px + pw, py + ph + 3, { align: "right" });
+      tinte(doc, C.matt);
+      schrift(doc, 6);
+      doc.text("vor 3 Mon. " + sc1(alt), x + 2.5, y + h - 2);
+    });
+    y += h + 4;
+    legendeZeile(doc, y, [[TR_GRUEN, "über 50 Punkten (Dollar stützend)"], [TR_ROT, "unter 50 Punkten (belastend)"]]);
+    return y + 9;
+  }
+
+  /* 2A: Weg auf der Skala, Keil rot (gefallen) oder gruen (gestiegen) */
+  function trendSkala(doc, y, stand) {
+    var m3 = isoPlus(stand, 0, -3);
+    var zeilen = TR_BEREICHE.map(function (b) { return { name: b.name, v: wertTag(b.id, stand), a: wertTag(b.id, m3) }; });
+    var sk = skala([].concat.apply([], zeilen.map(function (z) { return [z.v, z.a]; })), 5);
+    y = abschnitt(doc, y, "USD-Score · Heute gegenüber vor 3 Monaten (Skala " + sk.lo + " bis " + sk.hi + ")");
+    var h = 68, px = RAND + 36, pw = 134;
+    var X = function (w) { return px + pw * (w - sk.lo) / (sk.hi - sk.lo); };
+    var zonen = [];
+    for (var i = 0; i < 5; i++) {
+      var u = Math.max(i * 20, sk.lo), o = Math.min(i * 20 + 20, sk.hi);
+      if (o > u) { zonen.push({ z: i, u: u, o: o }); }
+    }
+    karte(doc, RAND, y, INHALT, h);
+    zonen.forEach(function (zo) {
+      tinte(doc, SC_TEXT[zo.z]);
+      schrift(doc, 5.4, "bold");
+      doc.text(SC_NAMEN[zo.z].toUpperCase(), (X(zo.u) + X(zo.o)) / 2, y + 5, { align: "center" });
+    });
+    zeilen.forEach(function (z, p) {
+      var yy = y + 14 + p * 11.3;
+      zonen.forEach(function (zo) {
+        fuell(doc, mischen(C.karte, SC_FARBE[zo.z], 0.09));
+        doc.rect(X(zo.u), yy - 3.8, X(zo.o) - X(zo.u) - 0.4, 7.6, "F");
+      });
+      tinte(doc, C.tinte);
+      schrift(doc, 8.2, "bold");
+      doc.text(z.name, RAND + 4, yy + 1.1);
+      if (p === 0) { haarlinie(doc, RAND + 4, yy + 5.6, RAND + INHALT - 4, C.tinte, 0.35); }
+      if (z.v === null) { return; }
+      var d = z.a === null || z.v >= z.a ? 1 : -1;
+      if (z.a !== null) {
+        var farbe = z.v > z.a ? TR_GRUEN : z.v < z.a ? TR_ROT : C.zart;
+        var x0 = X(z.a), x1 = X(z.v), n = 90;
+        for (var k = 0; k < n; k++) {
+          var t0 = k / n, t1 = (k + 1) / n;
+          var xa = x0 + (x1 - x0) * t0, xb = x0 + (x1 - x0) * t1 + d * (k < n - 1 ? 0.15 : 0);
+          var ha = 0.5 + 1.6 * t0, hb = 0.5 + 1.6 * t1;
+          fuell(doc, mischen(C.karte, farbe, 0.18 + 0.82 * t1));
+          vieleck(doc, [[xa, yy - ha], [xb, yy - hb], [xb, yy + hb], [xa, yy + ha]], "F");
+        }
+        fuell(doc, C.karte);
+        stift(doc, C.zart);
+        doc.setLineWidth(0.6);
+        doc.circle(x0, yy, 1.4, "FD");
+        tinte(doc, C.matt);
+        schrift(doc, 6.8);
+        doc.text(sc1(z.a), x0 - d * 2.8, yy + 0.9, { align: d > 0 ? "right" : "left" });
+      }
+      fuell(doc, C.akzent);
+      stift(doc, C.karte);
+      doc.setLineWidth(0.45);
+      doc.circle(X(z.v), yy, 2.1, "FD");
+      /* heutige Zahl im Feld in Zonenfarbe */
+      var bx = d > 0 ? X(z.v) + 3.4 : X(z.v) - 3.4 - 11;
+      fuell(doc, SC_FARBE[scZone(z.v)]);
+      doc.roundedRect(bx, yy - 2.6, 11, 5.2, 1.2, 1.2, "F");
+      tinte(doc, scZone(z.v) === 2 ? C.aufHell : C.weiss);
+      schrift(doc, 8.8, "bold");
+      doc.text(sc1(z.v), bx + 5.5, yy + 1.15, { align: "center" });
+    });
+    y += h + 4;
+    legendeZeile(doc, y, [[TR_ROT, "gefallen (heute links)"], [TR_GRUEN, "gestiegen (heute rechts)"],
+      [null, "grauer Ring = vor 3 Monaten"], [null, "großer Punkt = heute"], [null, "Feldfarbe = Zone heute"]]);
+    return y + 9;
+  }
+
+  /* 3A: 14 Wochen als volle Farbkacheln */
+  function trendWochen(doc, y, stand) {
+    var wochen = [];
+    for (var i = 13; i >= 0; i--) { wochen.push(isoPlus(stand, -7 * i, 0)); }
+    y = abschnitt(doc, y, "USD-Score · Die letzten 14 Wochen");
+    var h = 54, x0 = RAND + 30, zw = 10.4;
+    karte(doc, RAND, y, INHALT, h);
+    wochen.forEach(function (d, j) {
+      tinte(doc, C.tinte);
+      schrift(doc, 5.4, "bold");
+      doc.text(isoKurz(d).slice(0, 6), x0 + j * zw + zw / 2, y + 5, { align: "center" });
+    });
+    TR_BEREICHE.forEach(function (b, p) {
+      var yy = y + 7.5 + p * 8.8 + (p ? 1.8 : 0);
+      tinte(doc, C.tinte);
+      schrift(doc, 7.4, "bold");
+      doc.text(b.name, RAND + 3.5, yy + 4.9);
+      wochen.forEach(function (d, j) {
+        var v = wertTag(b.id, d);
+        fuell(doc, v === null ? C.neutralZelle : SC_FARBE[scZone(v)]);
+        doc.roundedRect(x0 + j * zw + 0.25, yy, zw - 0.5, 8, 0.8, 0.8, "F");
+        tinte(doc, v === null ? C.matt : scZone(v) === 2 ? C.aufHell : C.weiss);
+        schrift(doc, 7.9, "bold");
+        doc.text(sc1(v), x0 + j * zw + zw / 2, yy + 5.1, { align: "center" });
+      });
+      if (p === 0) { haarlinie(doc, RAND + 3, yy + 9.2, RAND + INHALT - 3, C.tinte, 0.35); }
+    });
+    y += h + 4;
+    legendeZeile(doc, y, SC_NAMEN.map(function (n, i) { return [SC_FARBE[i], n + " " + i * 20 + "–" + (i * 20 + 20)]; }));
+    return y + 9;
+  }
+
+  /* Termine aus daten/termine.js (FRED + Behoerden), dazu die laufende Woche aus daten/kalender.js
+     (Forex Factory) fuer ISM, Challenger, NFIB und Consumer Confidence */
+  var FF_TERMINE = [
+    [/ISM Manufacturing PMI/i, ["arbeit", "infl", "wachs"], "ISM Industrie"],
+    [/ISM Services PMI/i, ["arbeit", "infl", "wachs"], "ISM Services"],
+    [/Challenger/i, ["arbeit"], "Challenger Job Cuts"],
+    [/NFIB/i, ["wachs"], "NFIB"],
+    [/CB Consumer Confidence/i, ["wachs"], "Consumer Confidence"]
+  ];
+
+  function alleTermine() {
+    var liste = ((window.TERMINE_DATEN || {}).termine || []).slice();
+    ((window.KALENDER_DATEN || {}).termine || []).forEach(function (t) {
+      if (t.waehrung !== "USD") { return; }
+      FF_TERMINE.forEach(function (f) {
+        if (f[0].test(t.titel)) {
+          f[1].forEach(function (b) { liste.push({ d: t.d.slice(0, 10), b: b, n: f[2] }); });
+        }
+      });
+    });
+    return liste.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+  }
+
+  /* naechster Termin eines Bereichs und der erste spaetere mit einem anderen Namen */
+  function naechsteTermine(liste, bereich, ab, mitAbTag) {
+    var offen = liste.filter(function (t) { return t.b === bereich && (mitAbTag ? t.d >= ab : t.d > ab); });
+    if (!offen.length) { return null; }
+    var d = offen[0].d, namen = [];
+    offen.forEach(function (t) { if (t.d === d && namen.indexOf(t.n) < 0) { namen.push(t.n); } });
+    var danach = offen.filter(function (t) { return t.d > d && namen.indexOf(t.n) < 0; })[0] || null;
+    return { d: d, namen: namen, danach: danach };
+  }
+
+  function zeichneTermine(doc, y) {
+    y = platzPruefen(doc, y, 42);
+    y = abschnitt(doc, y, "N\u00e4chste Ver\u00f6ffentlichungen" + (window.STICHTAG ? " nach dem Stichtag" : ""));
+    var heute = new Date();
+    var ab = window.STICHTAG || [heute.getFullYear(), String(heute.getMonth() + 1).padStart(2, "0"),
+      String(heute.getDate()).padStart(2, "0")].join("-");
+    var liste = alleTermine();
+    var luecke = 3, b = (INHALT - luecke * 4) / 5, h = 27;
     REIHENFOLGE.forEach(function (id, i) {
-      var bereich = BEREICHE[id];
-      var t = bereich.trend;
-      var x = RAND + i * (b + luecke);
+      var x = RAND + i * (b + luecke), mitte = x + b / 2;
+      var t = naechsteTermine(liste, id, ab, !window.STICHTAG);
       karte(doc, x, y, b, h);
       tinte(doc, C.akzent);
-      schrift(doc, 6.4, "bold");
-      doc.text(bereich.name.toUpperCase(), x + b / 2, y + 5.5, { align: "center" });
-
-      var cx = x + b / 2, cy = y + 19, summe = t.up + t.down + t.flat;
-      var teile = [[t.up, C.gut], [t.down, C.schlecht], [t.flat, C.neutralBalken]].filter(function (e) { return e[0] > 0; });
-      var winkel = 0;
-      teile.forEach(function (e) {
-        var spanne = 2 * Math.PI * e[0] / (summe || 1);
-        var pad = teile.length > 1 ? 0.03 : 0;
-        ringSegment(doc, cx, cy, 6.8, 11, winkel + pad, winkel + spanne - pad, e[1]);
-        winkel += spanne;
-      });
-      tinte(doc, C.tinte);
+      schrift(doc, 6.2, "bold");
+      doc.text(BEREICHE[id].name.toUpperCase(), mitte, y + 5, { align: "center" });
+      tinte(doc, t ? C.tinte : C.zart);
       schrift(doc, 10, "bold");
-      doc.text(String(summe), cx, cy + 1.8, { align: "center" });
-
-      var zx = [x + 4.5, x + b / 2 - 2.2, x + b - 9];
-      [[t.up, C.gut], [t.down, C.schlecht], [t.flat, C.neutralBalken]].forEach(function (e, k) {
-        fuell(doc, e[1]);
-        doc.rect(zx[k], y + 33.4, 1.8, 1.8, "F");
+      doc.text(t ? isoKurz(t.d) : "\u2013", mitte, y + 11, { align: "center" });
+      if (t) {
         tinte(doc, C.matt);
-        schrift(doc, 6.4, "bold");
-        doc.text(String(e[0]), zx[k] + 2.8, y + 35.1);
+        schrift(doc, 6);
+        doc.splitTextToSize(t.namen.join(", "), b - 3).slice(0, 2).forEach(function (zeile, k) {
+          doc.text(zeile, mitte, y + 15 + k * 2.6, { align: "center" });
+        });
+      }
+      haarlinie(doc, x + 3, y + 19.7, x + b - 3, C.linie, 0.15);
+      var unten = id === "plumb" ? ["VIX, SOFR, RRP:", "t\u00e4glich"]
+        : t && t.danach ? ["danach " + isoKurz(t.danach.d).slice(0, 6), t.danach.n] : ["", ""];
+      tinte(doc, C.zart);
+      schrift(doc, 5.2);
+      unten.forEach(function (zeile, k) {
+        doc.text(doc.splitTextToSize(zeile, b - 2)[0] || "", mitte, y + 22.6 + k * 2.4, { align: "center" });
       });
     });
-    y += h + 8;
+    y += h + 3.5;
+    tinte(doc, C.zart);
+    schrift(doc, 5.2);
+    doc.text("Quellen: FRED, BLS, BEA, Census, Federal Reserve, Univ. Michigan. ISM, Challenger, NFIB und Consumer Confidence erscheinen nur in ihrer Ver\u00f6ffentlichungswoche.", RAND, y);
+    return y + 6;
+  }
 
-    /* Links: Balance, rechts: Datenfrische */
-    var halbB = (INHALT - 10) / 2;
-    tinte(doc, C.matt);
-    schrift(doc, 6.6, "bold");
-    doc.text("BALANCE FALLEND ◄ ► STEIGEND".replace("◄ ►", "|"), RAND, y);
-    doc.text("DATENFRISCHE · JÜNGSTE VERÖFFENTLICHUNG", RAND + halbB + 10, y);
-
-    var maxT = 1;
-    REIHENFOLGE.forEach(function (id) { maxT = Math.max(maxT, BEREICHE[id].trend.up, BEREICHE[id].trend.down); });
-    var nullX = RAND + 22 + (halbB - 22) / 2;
-    var halb = (halbB - 22) / 2;
-    var yy = y + 6;
-    REIHENFOLGE.forEach(function (id) {
-      var t = BEREICHE[id].trend;
-      tinte(doc, C.tinte);
-      schrift(doc, 6.8);
-      doc.text(BEREICHE[id].name, RAND, yy + 2.3);
-      var lw = halb * t.down / maxT, rw = halb * t.up / maxT;
-      if (lw > 0) { fuell(doc, C.schlecht); doc.roundedRect(nullX - lw, yy, lw, 3.6, 0.8, 0.8, "F"); }
-      if (rw > 0) { fuell(doc, C.gut); doc.roundedRect(nullX, yy, rw, 3.6, 0.8, 0.8, "F"); }
-      schrift(doc, 5.8, "bold");
-      tinte(doc, C.weiss);
-      if (lw > 3) { doc.text(String(t.down), nullX - 1, yy + 2.6, { align: "right" }); }
-      if (rw > 3) { doc.text(String(t.up), nullX + 1, yy + 2.6); }
-      yy += 7;
-    });
-    stift(doc, C.tinte);
-    doc.setLineWidth(0.2);
-    doc.line(nullX, y + 4.5, nullX, yy - 1.5);
-
-    var fx = RAND + halbB + 10, fb = halbB - 10;
-    var fy = y + 6;
-    REIHENFOLGE.forEach(function (id) {
-      tinte(doc, C.tinte);
-      schrift(doc, 7, "bold");
-      doc.text(BEREICHE[id].name, fx, fy + 2.5);
-      tinte(doc, C.matt);
-      schrift(doc, 7);
-      doc.text(BEREICHE[id].jung ? isoKurz(BEREICHE[id].jung) : "–", fx + fb, fy + 2.5, { align: "right" });
-      haarlinie(doc, fx, fy + 4.2, fx + fb, C.linie, 0.12);
-      fy += 7;
-    });
-    return Math.max(yy, fy) + 4;
+  function zeichneTrendSeite(doc) {
+    var tage = SC_BEREICHE.map(function (b) { var e = scoreAm(b.id, window.STICHTAG); return e ? e.d : null; });
+    if (tage.indexOf(null) >= 0) { return; }
+    var stand = tage.sort().pop();
+    zustand.bereich = "Trend";
+    var y = neueSeite(doc);
+    y = trendVerlauf(doc, y, stand);
+    y = trendSkala(doc, y, stand);
+    trendWochen(doc, y, stand);
   }
 
   /* =========================================================================
@@ -896,7 +1582,7 @@
     fuell(doc, C.tinte);
     doc.circle(cx, cy, 1.6, "F");
 
-    tinte(doc, STRESS_FARBE[erg.zone.id]);
+    tinte(doc, STRESS_TEXT[erg.zone.id]);
     schrift(doc, 16, "bold");
     doc.text(zahlDe(erg.barometer, 0), cx, cy + 9.5, { align: "center" });
     schrift(doc, 6.6, "bold");
@@ -929,7 +1615,7 @@
         var fz = STRESS_FARBE[S.zoneVon(b.score).id];
         fuell(doc, fz);
         doc.roundedRect(bx, yy + 0.8, Math.max(2.6, balkenB * b.score / 100), 2.6, 1.3, 1.3, "F");
-        tinte(doc, fz);
+        tinte(doc, STRESS_TEXT[S.zoneVon(b.score).id]);
         schrift(doc, 7, "bold");
         doc.text(zahlDe(b.score, 0), RAND + INHALT - 4, yy + 3, { align: "right" });
       } else {
@@ -970,7 +1656,7 @@
       doc.text(z.label, x, fy + 5);
       if (e) {
         var t = zahlDe(e.barometer, 0);
-        tinte(doc, STRESS_FARBE[e.zone.id]);
+        tinte(doc, STRESS_TEXT[e.zone.id]);
         schrift(doc, 8, "bold");
         doc.text(t, x, fy + 9.6);
         var tb = doc.getTextWidth(t);
@@ -1000,7 +1686,7 @@
     var fenster = letzteNMonate(punkte, 3);
     var linien = [
       { name: "S&P 500", farbe: C.tinte, m: map(cfg.spx), dick: 0.3 },
-      { name: k.titel, farbe: C.akzent, m: null, dick: 0.5 },
+      { name: k.titel, farbe: C.serie, m: null, dick: 0.5 },
       { name: cfg.zaehlerName, farbe: C.gut, m: map(cfg.zaehler), dick: 0.3 },
       { name: cfg.nennerName, farbe: C.schlecht, m: map(cfg.nenner), dick: 0.3 }
     ];
@@ -1060,7 +1746,7 @@
 
   /* Legende (farbige Striche) rechtsbuendig auf Hoehe yy */
   function zeichneRotationsLegende(doc, xRechts, yy, k) {
-    var namen = [["S&P 500", C.tinte], [k.titel, C.akzent], [k.rotation.zaehlerName, C.gut], [k.rotation.nennerName, C.schlecht]];
+    var namen = [["S&P 500", C.tinte], [k.titel, C.serie], [k.rotation.zaehlerName, C.gut], [k.rotation.nennerName, C.schlecht]];
     schrift(doc, 5.8);
     var gesamt = 0;
     namen.forEach(function (e) { gesamt += 5.5 + doc.getTextWidth(e[0]) + 3.5; });
@@ -1119,12 +1805,7 @@
         tinte(doc, C.zart);
         schrift(doc, 6);
         doc.text(n, tx, yy + 55.2);
-        if (e) {
-          tinte(doc, farbeFuerDiff(e.g));
-          schrift(doc, 6.6, "bold");
-          doc.text(e.text, tx + (e.g ? 8.2 : 6), yy + 55.2);
-          dreieck(doc, tx + 6.2, yy + 54.2, e.g, 1.9);
-        }
+        if (e) { zahlKasten(doc, tx + 4.8, yy + 52, 15, 4.6, e); }
         tx += 27;
       });
     });
@@ -1353,6 +2034,12 @@
 
     var ahe = { schluessel: "CES0500000003", quelle: "fred", titel: "Average Hourly Earnings", format: "prozent", einheitFest: "% MoM" };
 
+    await ladeDateien(["daten/score.js"]);
+    /* Termine sind Zusatz: fehlt eine Datei, laeuft der Report trotzdem */
+    for (var zusatz of ["daten/termine.js", "daten/kalender.js"]) {
+      try { await ladeDateien([zusatz]); } catch (e) { /* ohne Termine weiter */ }
+    }
+
     schritt("Arbeitsmarkt");
     await ladeDateien(["daten/arbeitsmarkt.js", "daten/webquellen.js", "bereiche/arbeitsmarkt-kacheln.js"]);
     bereichBerechnen("arbeit", "Arbeitsmarkt", kacheln(["PAYEMS", "UNRATE", ahe, "JTSJOR", "JTSHIR", "JTSTSR", "JTSQUR",
@@ -1371,7 +2058,7 @@
 
     schritt("Zinsen");
     await ladeDateien(["daten/zinsen.js", "daten/regime.js", "bereiche/zinsen-kacheln.js"]);
-    bereichBerechnen("zins", "Zinsen", kacheln(["FED_LEITZINS", "DFII10", "T10YIE"]));
+    bereichBerechnen("zins", "Zinsen", kacheln(["FED_LEITZINS", "DGS2", "DGS2_ABSTAND", "DFII10", "T10YIE", "THREEFYTP10", "ZB_FUTURE"]));
 
     schritt("Plumbing");
     await ladeDateien(["daten/plumbing.js", "daten/zinsen.js", "stress-score.js", "bereiche/plumbing-kacheln.js"]);
@@ -1404,18 +2091,21 @@
       var doc = new jsPDF({ unit: "mm", format: "a4" });
       doc.setFont("helvetica", "normal");
       schriftSicherMachen(doc);
+      setzeThema(optionen.thema || "dunkel", optionen.hintergrund || await ladeHintergrund());
       seitenGrund(doc);
 
       var y = zeichneTitelkopf(doc);
       zustand.bereich = "";
+      y = zeichneScore(doc, y);
       y = zeichneFist(doc, y);
 
-      y = zeichneTabelle(doc, y, "arbeit", true);
-      y = zeichneTabelle(doc, y, "infl", true);
-      y = zeichneTabelle(doc, y, "wachs", true);
-      y = zeichneTabelle(doc, y, "zins", true);
-      y = heatLegende(doc, y);
-      y = zeichneUebersicht(doc, y + 4);
+      y = zeichneScoreTabelle(doc, y, "arbeit");
+      y = zeichneScoreTabelle(doc, y, "infl");
+      y = zeichneScoreTabelle(doc, y, "wachs");
+      y = zeichneScoreTabelle(doc, y, "zins");
+      y = scoreLesart(doc, y - 2);
+      y = zeichneTermine(doc, y + 2);
+      zeichneTrendSeite(doc);
 
       /* Plumbing und Kapitalrotation auf eigener Seite */
       zustand.bereich = "Plumbing";
@@ -1697,6 +2387,7 @@
       var doc = new jsPDF({ unit: "mm", format: "a4" });
       doc.setFont("helvetica", "normal");
       schriftSicherMachen(doc);
+      setzeThema(optionen.thema || "dunkel", optionen.hintergrund || await ladeHintergrund());
       seitenGrund(doc);
       var y = vgTitelkopf(doc, tage);
       zustand.bereich = "";

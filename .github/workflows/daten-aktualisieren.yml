@@ -119,6 +119,14 @@ jobs:
           $env:PYTHONUTF8 = "1"
           python -X utf8 .\02_Datenskripte\score\Score_Abrufen.py
 
+      # Naechste Veroeffentlichungstermine fuer den PDF-Report -> daten/termine.js
+      - name: Veroeffentlichungstermine
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $env:PYTHONUTF8 = "1"
+          python -X utf8 .\02_Datenskripte\score\Termine_Abrufen.py
+
       # Kalender zuletzt: Der Forex-Factory-Feed hat ein hartes Rate-Limit.
       # Faellt er aus, sind die anderen Bereiche schon fertig geschrieben.
       - name: Event-Kalender
