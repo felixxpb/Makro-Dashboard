@@ -2063,3 +2063,13 @@ a.bild-kachel:hover,a.bild-kachel:focus-visible{box-shadow:inset 0 0 0 1px #fff;
   --z0: #a31818; --z0t: #ec5b5b; --z1: #d03b3b; --z1t: #ec5b5b; --z2: #fab219; --z2t: #fab219; --z3: #8fc13a; --z3t: #8fc13a; --z4: #0ca30c; --z4t: #0ca30c; }
 .score-kachel::before { background: rgba(8,13,26,.76); }
 body[data-flagge] .hg-schleier::after { opacity: max(var(--hg-abdunklung, .65), .74); }
+
+/* Kaestchen: wie viel Prozent sind verteilt (2026-12-21) */
+.usd-summe { width: fit-content; min-width: 220px; margin: 18px auto 0; padding: 10px 18px; text-align: center;
+  border: 2px solid var(--achse); border-radius: 12px; background: var(--ebene); }
+.usd-summe b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+.usd-summe span { font-size: 13px; color: var(--text-stumm); }
+.usd-summe.voll { border-color: var(--z3t); } .usd-summe.voll b { color: var(--z3t); }
+.usd-summe.offen { border-color: var(--z2t); } .usd-summe.offen b { color: var(--z2t); }
+.usd-summe.zuviel { border-color: var(--z1t); } .usd-summe.zuviel b { color: var(--z1t); }
+.usd-summe + .usd-regler { margin-top: 18px; }

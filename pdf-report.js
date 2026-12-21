@@ -1594,8 +1594,9 @@
     }).join(" \u00b7 ");
     tinte(doc, C.matt);
     schrift(doc, 5.8);
+    if (Math.abs(summeG - 100) >= 0.05) { namen += "  \u00b7  Summe " + String(Math.round(summeG * 10) / 10).replace(".", ",") + " %, anteilig gerechnet"; }
     doc.text("Gewichtung: " + namen + (gew.eigen
-      ? "  (eigene Einstellung; die Score-Zahlen im \u00fcbrigen Report rechnen mit dem Standard)"
+      ? "  (eigene Einstellung; \u00fcbriger Report: Standard)"
       : "  (Standard)"), RAND + 4, y + 10.5);
 
     var px = RAND + 11, pb = INHALT - 23, py = y + 15, ph = h - 22;

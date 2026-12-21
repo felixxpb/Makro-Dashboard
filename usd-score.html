@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>USD-Score · Makro-Dashboard</title>
-<link rel="stylesheet" href="stil.css?v=20261221">
+<link rel="stylesheet" href="stil.css?v=20261221c">
 </head>
 <body data-flagge="bilder/flagge-usa.svg">
 
@@ -41,11 +41,13 @@
     <div class="usd-gewichtkopf">
       <div>
         <h2 id="gewichtTitel">Säulen-Gewichtung &amp; Score-Formel</h2>
-        <p>Regler nach oben oder unten ziehen, um zu gewichten, was gerade mehr zählt. Die anderen passen sich an,
-          zusammen bleiben es 100 %. Score, Graph und Kachel rechnen sofort mit. „Standardeinstellungen“ stellt deine
+        <p>Regler nach oben oder unten ziehen, um zu gewichten, was gerade mehr zählt. Jeder Regler bewegt sich nur für sich,
+          das Kästchen zeigt, wie viel Prozent verteilt sind. Solange es nicht genau 100 % sind, wird anteilig auf die
+          verteilte Summe gerechnet. Score, Graph und Kachel rechnen sofort mit. „Standardeinstellungen“ stellt deine
           Grundgewichtung wieder her.</p>
       </div>
     </div>
+    <div class="usd-summe" id="usdSumme" aria-live="polite"></div>
     <div class="usd-regler" id="usdRegler"></div>
     <div class="usd-standard">
       <button id="standardKnopf" type="button">Standardeinstellungen</button>
@@ -74,8 +76,8 @@
 })();
 </script>
 <script src="daten/score.js"></script>
-<script src="usd-score-kern.js?v=20261221"></script>
-<script src="usd-score.js?v=20261221b"></script>
+<script src="usd-score-kern.js?v=20261221c"></script>
+<script src="usd-score.js?v=20261221c"></script>
 <script src="einstellungen.js?v=20261221"></script>
 <script src="hintergrund.js?v=20261221"></script>
 </body>

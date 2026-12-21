@@ -342,22 +342,21 @@
   });
 
   /* --- Gewichtungs-Regler ------------------------------------------------- */
-  var basis = kopie(gew);          // Stand vor dem laufenden Ziehen
   var reglerTeile = {};
 
-  function kopie(o) { var k = {}; for (var a in o) { k[a] = o[a]; } return k; }
   function proz(v) { return v.toLocaleString("de-DE", { maximumFractionDigits: 1 }); }
 
-  // Einen Regler setzen; die drei anderen teilen sich den Rest im bisherigen Verhaeltnis
+  function summeVon(g) {
+    return Math.round(U.SAEULEN.reduce(function (a, s) { return a + g[s.id]; }, 0) * 10) / 10;
+  }
+
+  // Einen Regler setzen; die anderen bleiben stehen. Kurz vor 100 % rastet er genau auf den Rest ein
+  // (noetig, weil die Standardwerte Nachkommastellen haben).
   function setze(id, v) {
-    v = Math.max(0, Math.min(100, v));
-    var rest = U.SAEULEN.filter(function (s) { return s.id !== id; });
-    var summe = rest.reduce(function (a, s) { return a + basis[s.id]; }, 0);
-    rest.forEach(function (s) {
-      gew[s.id] = summe > 0 ? (100 - v) * basis[s.id] / summe : (100 - v) / rest.length;
-    });
-    gew[id] = v;
-    U.speichern(U.istStandard(gew) ? null : gew);
+    var rest = Math.round((100 - (summeVon(gew) - gew[id])) * 10) / 10;
+    if (rest >= 0 && rest <= 100 && Math.abs(v - rest) < 0.6) { v = rest; }
+    gew[id] = Math.max(0, Math.min(100, v));
+    U.speichern(U.istStandard(gew) || summeVon(gew) === 0 ? null : gew);
     zeigeGewichte();
     baueSchalter();
     zeichne();
@@ -375,13 +374,12 @@
       r.setAttribute("aria-label", "Gewicht " + s.name + " in Prozent");
       r.setAttribute("aria-orientation", "vertical");
       r.addEventListener("input", function () { setze(s.id, Math.round(parseFloat(r.value))); });
-      r.addEventListener("change", function () { basis = kopie(gew); });
       r.addEventListener("keydown", function (e) {
         var d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[e.key];
         if (!d) { return; }
         e.preventDefault();
+        // Pfeiltasten: ganze Schritte
         setze(s.id, Math.round(gew[s.id]) + d);
-        basis = kopie(gew);
       });
       var score = el("div", "usd-regler-score");
       score.appendChild(document.createTextNode("Score "));
@@ -409,13 +407,27 @@
     var a = U.aktuell(gew);
     var f = document.getElementById("usdFormel");
     f.innerHTML = "";
+    var summe = summeVon(gew);
     var z1 = el("p", "usd-formel-zeile");
     z1.appendChild(el("b", null, "Score"));
-    z1.appendChild(document.createTextNode(" = Σ(Säulen-Score × Gewicht) ÷ 100 = (" +
-      U.SAEULEN.map(function (s) { return U.f1(a.teile[s.id]) + " · " + proz(gew[s.id]); }).join(" + ") +
-      ") ÷ 100 = "));
-    z1.appendChild(el("b", "zc" + U.zone(a.wert), U.f1(a.wert) + " → " + U.ZNAMEN[U.zone(a.wert)]));
+    if (summe === 0) {
+      z1.appendChild(document.createTextNode(": noch nichts verteilt, ohne Gewicht gibt es keinen Score."));
+    } else {
+      z1.appendChild(document.createTextNode(" = Σ(Säulen-Score × Gewicht) ÷ Σ Gewicht = (" +
+        U.SAEULEN.map(function (s) { return U.f1(a.teile[s.id]) + " · " + proz(gew[s.id]); }).join(" + ") +
+        ") ÷ " + proz(summe) + " = "));
+      z1.appendChild(el("b", "zc" + U.zone(a.wert), U.f1(a.wert) + " → " + U.ZNAMEN[U.zone(a.wert)]));
+    }
     f.appendChild(z1);
+
+    var kasten = document.getElementById("usdSumme");
+    var offen = Math.round((100 - summe) * 10) / 10;
+    kasten.className = "usd-summe " + (offen === 0 ? "voll" : offen > 0 ? "offen" : "zuviel");
+    kasten.innerHTML = "";
+    kasten.appendChild(el("b", null, proz(summe) + " % verteilt"));
+    kasten.appendChild(el("span", null, offen === 0 ? "✓ genau 100 %"
+      : offen > 0 ? "noch " + proz(offen) + " % bis 100 %"
+      : proz(-offen) + " % zu viel"));
     f.appendChild(el("p", "usd-formel-hinweis",
       "0 bis 100, 50 = neutral. Zonen in 20er-Schritten: sehr schwach, schwach, neutral, stark, sehr stark. " +
       "Stand " + U.datumDe(a.datum) + " (je Säule der letzte vorhandene Wert). Im PDF-Report folgt der Graph unter den Terminen dieser Gewichtung, die übrigen Score-Zahlen dort rechnen mit dem Standard."));
@@ -430,7 +442,6 @@
 
   document.getElementById("standardKnopf").addEventListener("click", function () {
     gew = U.standard();
-    basis = kopie(gew);
     U.speichern(null);
     zeigeGewichte();
     baueSchalter();

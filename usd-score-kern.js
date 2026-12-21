@@ -57,8 +57,9 @@
   SAEULEN.forEach(function (s) { fort[s.id] = fortgeschrieben(s.id); });
 
   function reihe(g) {
-    var summeG = SAEULEN.reduce(function (a, s) { return a + g[s.id]; }, 0) || 1;
+    var summeG = SAEULEN.reduce(function (a, s) { return a + g[s.id]; }, 0);
     return D.tage.map(function (_, i) {
+      if (!summeG) { return null; }
       var summe = 0;
       for (var j = 0; j < SAEULEN.length; j++) {
         var v = fort[SAEULEN[j].id][i];
