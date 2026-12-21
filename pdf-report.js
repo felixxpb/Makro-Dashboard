@@ -1527,6 +1527,110 @@
     return y + 6;
   }
 
+  /* US-Dollar-Score und DXY unter den Terminen (2026-12-21). Gewichtung = Regler der USD-Score-Seite auf diesem Geraet,
+     ohne eigene Einstellung die Standardgewichtung. Die uebrigen Score-Zahlen im Report bleiben beim Standard. */
+  function usdGewichte() {
+    var std = window.SCORE_DATEN.gewichte, g = null;
+    try { g = JSON.parse(localStorage.getItem("dashboard-usd-gewichte")); } catch (e) { }
+    var gueltig = g && SC_BEREICHE.every(function (b) { return typeof g[b.id] === "number"; });
+    var eigen = gueltig && SC_BEREICHE.some(function (b) { return Math.abs(g[b.id] - std[b.id]) >= 0.05; });
+    return { werte: eigen ? g : std, eigen: !!eigen };
+  }
+  /* In den Einstellungen gewaehlte Linienfarbe, sonst die Farbe passend zum Report-Thema */
+  function linienFarbe(id, ersatz) {
+    var f = document.documentElement.style.getPropertyValue("--usd-s-" + id).trim();
+    var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(f);
+    return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : ersatz;
+  }
+
+  function zeichneUsdGraph(doc, y) {
+    var D = window.SCORE_DATEN;
+    if (!D || !D.reihen || !D.reihen.dxy) { return y; }
+    var gew = usdGewichte(), g = gew.werte;
+    var summeG = SC_BEREICHE.reduce(function (a, b) { return a + g[b.id]; }, 0) || 1;
+    var letzte = {}, tage = [], score = [], dxy = [];
+    D.tage.forEach(function (tag, i) {
+      SC_BEREICHE.forEach(function (b) {
+        var v = D.reihen[b.id][i];
+        if (v !== null && v !== undefined) { letzte[b.id] = v; }
+      });
+      if (window.STICHTAG && tag > window.STICHTAG) { return; }
+      var voll = SC_BEREICHE.every(function (b) { return letzte[b.id] !== undefined; });
+      var summe = voll ? SC_BEREICHE.reduce(function (a, b) { return a + letzte[b.id] * g[b.id]; }, 0) : null;
+      tage.push(tag);
+      score.push(voll ? Math.round(summe / summeG * 10) / 10 : null);
+      var d = D.reihen.dxy[i];
+      dxy.push(d === undefined ? null : d);
+    });
+    function zuletzt(w) {
+      for (var i = w.length - 1; i >= 0; i--) { if (w[i] !== null) { return w[i]; } }
+      return null;
+    }
+    if (tage.length < 2 || zuletzt(score) === null || zuletzt(dxy) === null) { return y; }
+
+    y = platzPruefen(doc, y, 72);
+    y = abschnitt(doc, y, "US-Dollar-Score und DXY \u00b7 seit " + tage[0].slice(5, 7) + "/" + tage[0].slice(0, 4));
+    var h = Math.max(60, Math.min(90, UNTERKANTE - y - 2));
+    var dunkel = C.tinte[0] > 128;
+    var fScore = linienFarbe("usd", dunkel ? [57, 135, 229] : [42, 120, 214]);
+    var fDxy = linienFarbe("dxy", dunkel ? [235, 104, 52] : [224, 98, 31]);
+    karte(doc, RAND, y, INHALT, h);
+
+    /* Legende mit letztem Wert, darunter die verwendete Gewichtung */
+    var x = RAND + 4;
+    [[fScore, "US-Dollar-Score", sc1(zuletzt(score))], [fDxy, "DXY", zahlDe(zuletzt(dxy), 2)]].forEach(function (l) {
+      fuell(doc, l[0]);
+      doc.rect(x, y + 4.2, 4, 1.2, "F");
+      tinte(doc, C.tinte);
+      schrift(doc, 7.4, "bold");
+      doc.text(l[1] + "  " + l[2], x + 5.5, y + 6);
+      x += 5.5 + doc.getTextWidth(l[1] + "  " + l[2]) + 8;
+    });
+    tinte(doc, C.zart);
+    schrift(doc, 5.6);
+    doc.text("Score links \u00b7 DXY rechts", RAND + INHALT - 4, y + 6, { align: "right" });
+    var namen = SC_BEREICHE.map(function (b) {
+      return b.name + " " + String(Math.round(g[b.id] * 10) / 10).replace(".", ",") + " %";
+    }).join(" \u00b7 ");
+    tinte(doc, C.matt);
+    schrift(doc, 5.8);
+    doc.text("Gewichtung: " + namen + (gew.eigen
+      ? "  (eigene Einstellung; die Score-Zahlen im \u00fcbrigen Report rechnen mit dem Standard)"
+      : "  (Standard)"), RAND + 4, y + 10.5);
+
+    var px = RAND + 11, pb = INHALT - 23, py = y + 15, ph = h - 22;
+    function bereich(w) {
+      var z = w.filter(function (v) { return v !== null; });
+      var lo = Math.min.apply(null, z), hi = Math.max.apply(null, z), rand = (hi - lo) * 0.08 || 1;
+      return { lo: lo - rand, hi: hi + rand };
+    }
+    var bS = bereich(score), bD = bereich(dxy);
+    function X(i) { return px + pb * i / (tage.length - 1); }
+    function Y(v, b) { return py + ph - (v - b.lo) / (b.hi - b.lo) * ph; }
+    for (var k = 0; k <= 4; k++) {
+      var yy = py + ph - ph * k / 4;
+      haarlinie(doc, px, yy, px + pb, C.linie, 0.15);
+      tinte(doc, C.zart);
+      schrift(doc, 5.4);
+      doc.text(String(Math.round(bS.lo + (bS.hi - bS.lo) * k / 4)), px - 1.5, yy + 0.7, { align: "right" });
+      doc.text(String(Math.round(bD.lo + (bD.hi - bD.lo) * k / 4)), px + pb + 1.5, yy + 0.7);
+    }
+    for (var m = 0; m < 6; m++) {
+      var i = Math.round((tage.length - 1) * (m + 0.5) / 6);
+      doc.text(tage[i].slice(5, 7) + "/" + tage[i].slice(0, 4), X(i), py + ph + 4, { align: "center" });
+    }
+    [[dxy, bD, fDxy, 0.35], [score, bS, fScore, 0.55]].forEach(function (l) {
+      var pts = [];
+      l[0].forEach(function (v, j) { if (v !== null) { pts.push([X(j), Y(v, l[1])]); } });
+      stift(doc, l[2]);
+      doc.setLineWidth(l[3]);
+      doc.setLineJoin(1);
+      vieleck(doc, pts, "S");
+      doc.setLineJoin(0);
+    });
+    return y + h + 4;
+  }
+
   function zeichneTrendSeite(doc) {
     var tage = SC_BEREICHE.map(function (b) { var e = scoreAm(b.id, window.STICHTAG); return e ? e.d : null; });
     if (tage.indexOf(null) >= 0) { return; }
@@ -2105,6 +2209,7 @@
       y = zeichneScoreTabelle(doc, y, "zins");
       y = scoreLesart(doc, y - 2);
       y = zeichneTermine(doc, y + 2);
+      zeichneUsdGraph(doc, y);
       zeichneTrendSeite(doc);
 
       /* Plumbing und Kapitalrotation auf eigener Seite */

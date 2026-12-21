@@ -418,7 +418,7 @@
     f.appendChild(z1);
     f.appendChild(el("p", "usd-formel-hinweis",
       "0 bis 100, 50 = neutral. Zonen in 20er-Schritten: sehr schwach, schwach, neutral, stark, sehr stark. " +
-      "Stand " + U.datumDe(a.datum) + " (je Säule der letzte vorhandene Wert). Der PDF-Report rechnet weiter mit der Standard-Gewichtung."));
+      "Stand " + U.datumDe(a.datum) + " (je Säule der letzte vorhandene Wert). Im PDF-Report folgt der Graph unter den Terminen dieser Gewichtung, die übrigen Score-Zahlen dort rechnen mit dem Standard."));
     var knopf = document.getElementById("standardKnopf");
     var standardAktiv = U.istStandard(gew);
     knopf.textContent = (standardAktiv ? "✓ " : "↺ ") + "Standardeinstellungen";
