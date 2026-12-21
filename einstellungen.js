@@ -25,6 +25,9 @@
 
   var SPEICHER = "dashboard-hintergrund";
 
+  var USD_LINIEN = [["usd", "US-Dollar-Score"], ["dxy", "DXY"], ["arbeit", "Arbeitsmarkt-Score"],
+    ["infl", "Inflations-Score"], ["wachstum", "Wachstums-Score"], ["zins", "Zins-Score"]];
+
   /* --- Vorlagen ---------------------------------------------------------
      Seit 2026-10-17 vier feste Hintergrundbilder (Felix). Keine Animation,
      keine Interaktion. Je Bild eigene Reglerwerte (Standard); "bild" ist der
@@ -145,6 +148,15 @@
         document.documentElement.style.setProperty(cssVar, z.farben[schluessel]);
       } else {
         document.documentElement.style.removeProperty(cssVar);
+      }
+    });
+
+    /* Linienfarben der USD-Score-Seite */
+    USD_LINIEN.forEach(function (l) {
+      if (z.farben["score-" + l[0]]) {
+        document.documentElement.style.setProperty("--usd-s-" + l[0], z.farben["score-" + l[0]]);
+      } else {
+        document.documentElement.style.removeProperty("--usd-s-" + l[0]);
       }
     });
 
@@ -364,6 +376,16 @@
     return behaelter;
   }
 
+  function baueUsdAbschnitt() {
+    var behaelter = el("div");
+    behaelter.appendChild(el("p", "ein-hinweis",
+      "Farbe je Linie im Graphen auf der Seite „USD-Score“. Wird pro Gerät gespeichert."));
+    USD_LINIEN.forEach(function (l) {
+      behaelter.appendChild(baueFarbregler("einFarbeScore-" + l[0], l[1], "score-" + l[0], "--usd-s-" + l[0]));
+    });
+    return behaelter;
+  }
+
   function baueHintergrundAbschnitt() {
     var z = laden();
     var behaelter = el("div");
@@ -493,6 +515,10 @@
     /* Abschnitt Graphenfarben */
     koerper.appendChild(el("div", "ein-titel", "Graphenfarben"));
     koerper.appendChild(baueGraphenAbschnitt());
+
+    /* Abschnitt USD-Score-Graphen */
+    koerper.appendChild(el("div", "ein-titel", "USD-Score-Graphen"));
+    koerper.appendChild(baueUsdAbschnitt());
 
     /* Abschnitt Kachel- und Textfarbe */
     koerper.appendChild(el("div", "ein-titel", "Kachel- und Textfarbe"));

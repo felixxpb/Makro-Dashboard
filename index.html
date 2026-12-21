@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Makro-Dashboard</title>
-<link rel="stylesheet" href="stil.css?v=20261218">
+<link rel="stylesheet" href="stil.css?v=20261221">
 </head>
 <body>
 
@@ -42,6 +42,12 @@
 </header>
 
 <main class="start-raster">
+
+  <a class="bereich-kachel bild-kachel score-kachel" href="usd-score.html" style="--bild:url('bilder/flagge-usa.svg')">
+    <div class="bereich-kachel-titel">USD-Score</div>
+    <div class="score-kachel-bild" id="usdKachelBild"></div>
+    <div class="score-kachel-fuss" id="usdKachelFuss">Keine Score-Daten</div>
+  </a>
 
   <a class="bereich-kachel bild-kachel" href="arbeitsmarkt.html" style="--bild:url('bilder/kacheln-web/arbeitsmarkt.jpg')">
     <div class="bereich-kachel-titel">Arbeitsmarkt</div>
@@ -121,7 +127,9 @@
 <!-- Einstellungs-Menue und Hintergrundbild (alle Seiten).
      Reihenfolge wichtig: einstellungen.js legt window.DASHBOARD_EINSTELLUNGEN
      an, hintergrund.js richtet sich danach. -->
-<script src="einstellungen.js?v=20261017"></script>
+<script src="daten/score.js"></script>
+<script src="usd-score-kern.js?v=20261221"></script>
+<script src="einstellungen.js?v=20261221"></script>
 <script src="hintergrund.js?v=20261017"></script>
 </body>
 </html>

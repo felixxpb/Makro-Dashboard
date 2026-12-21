@@ -40,6 +40,9 @@
   function anwenden(stand) {
     bauen();
     var url = stand.an ? bildVon(stand.vorlage) : null;
+    /* Seiten mit <body data-flagge="..."> zeigen die Flagge statt des Fotos */
+    var flagge = document.body.getAttribute("data-flagge");
+    if (url && flagge) { url = flagge; }
     if (!url) {
       bild.style.display = "none";
       schleier.style.display = "none";
@@ -48,7 +51,7 @@
     bild.style.display = "";
     schleier.style.display = "";
     bild.style.backgroundImage = 'url("' + url + '")';
-    bild.style.opacity = (stand.werte.deckkraft / 100).toFixed(2);
+    bild.style.opacity = flagge ? "1" : (stand.werte.deckkraft / 100).toFixed(2);
   }
 
   document.addEventListener("hintergrund-geaendert", function (e) { anwenden(e.detail); });

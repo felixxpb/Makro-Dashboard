@@ -1969,3 +1969,97 @@ body.ein-offen { overflow: hidden; }
 .bild-kachel .bereich-kachel-text{color:rgba(255,255,255,.9);text-shadow:0 1px 4px rgba(0,0,0,.7)}
 .bild-kachel .bereich-kachel-status{background:rgba(0,0,0,.45);color:#7ee787;border-color:#7ee787}
 a.bild-kachel:hover,a.bild-kachel:focus-visible{box-shadow:inset 0 0 0 1px #fff;transform:translateY(-2px)}
+
+/* ===========================================================================
+   USD-Score: Kachel auf der Startseite und eigene Seite (2026-12-21)
+   =========================================================================== */
+:root {
+  --usd-s-usd: #2a78d6; --usd-s-dxy: #e0621f; --usd-s-arbeit: #1baf7a;
+  --usd-s-infl: #c2327a; --usd-s-wachstum: #6e5a00; --usd-s-zins: #4a3aa7;
+}
+:root[data-theme="dark"] {
+  --usd-s-usd: #3987e5; --usd-s-dxy: #eb6834; --usd-s-arbeit: #35c7a5;
+  --usd-s-infl: #e0569a; --usd-s-wachstum: #f5dd6b; --usd-s-zins: #b9a5ff;
+}
+
+.score-kachel { min-height: 180px; align-items: center; justify-content: space-between; gap: 4px; padding-bottom: 14px; }
+.score-kachel .bereich-kachel-titel { align-self: flex-start; font-size: 20px; }
+.score-kachel-bild { width: 100%; max-width: 184px; }
+.score-kachel-bild svg { display: block; width: 100%; height: auto; overflow: visible; }
+.score-kachel-fuss { font-size: 12px; color: var(--text-stumm); text-align: center; }
+.score-kachel-fuss b { font-size: 14px; }
+
+.usd-graphkarte, .usd-gewichtkarte {
+  background: var(--flaeche); border: 1px solid var(--rand); border-radius: 14px;
+  padding: 20px 22px; margin-top: 16px; box-shadow: var(--schatten);
+}
+.usd-graphkarte .steuerzeile { margin-top: 16px; }
+.usd-schalter { display: flex; flex-wrap: wrap; gap: 8px; }
+.usd-linie {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 7px 14px;
+  background: none; border: 1px solid var(--rand); border-radius: 999px;
+  font: inherit; font-size: 13px; color: var(--text-stumm); cursor: pointer;
+  transition: border-color .15s ease-out, color .15s ease-out, background-color .15s ease-out;
+}
+.usd-linie:hover { color: var(--text-primaer); border-color: var(--achse); }
+.usd-linie[aria-pressed="true"] { color: var(--text-primaer); border-color: var(--achse); background: var(--ebene); font-weight: 600; }
+.usd-linie-farbe { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--f); flex: none; }
+.usd-linie[aria-pressed="true"] .usd-linie-farbe { background: var(--f); }
+.usd-linie-wert { font-weight: 400; color: var(--text-stumm); font-variant-numeric: tabular-nums; }
+.usd-graphkarte .tabelle-behaelter { max-height: 360px; overflow: auto; }
+
+.usd-gewichtkopf { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.usd-gewichtkopf h2 { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
+.usd-gewichtkopf p { margin: 0; font-size: 13px; color: var(--text-stumm); max-width: 72ch; }
+.usd-standard { text-align: center; margin: 0 0 20px; }
+#standardKnopf { min-height: 44px; padding: 0 22px; border-radius: 10px; border: 1px solid #1f6fd1;
+  background: #1f6fd1; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+#standardKnopf:hover { filter: brightness(1.1); }
+#standardKnopf.aktiv { background: transparent; color: var(--text-primaer); border-color: var(--achse); }
+#standardWerte { margin: 8px 0 0; font-size: 12px; color: var(--text-stumm); }
+
+.usd-regler { display: grid; grid-template-columns: repeat(4, minmax(0, 150px)); justify-content: center; gap: 8px; margin: 24px 0 14px; }
+.usd-regler-spalte { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.usd-regler-prozent { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.usd-regler-zug {
+  -webkit-appearance: none; appearance: none; writing-mode: vertical-lr; direction: rtl;
+  width: 34px; height: 180px; margin: 0; background: transparent; cursor: ns-resize; touch-action: none;
+}
+.usd-regler-zug::-webkit-slider-runnable-track {
+  width: 8px; height: 100%; border-radius: 999px;
+  background: linear-gradient(to top, var(--serie-1) var(--stand, 0%), var(--achse) var(--stand, 0%));
+}
+.usd-regler-zug::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 20px; height: 20px; margin-left: -6px; border-radius: 50%;
+  background: var(--serie-1); border: 3px solid var(--text-primaer);
+}
+.usd-regler-zug::-moz-range-track { width: 8px; border-radius: 999px; background: var(--achse); }
+.usd-regler-zug::-moz-range-progress { width: 8px; border-radius: 999px; background: var(--serie-1); }
+.usd-regler-zug::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--serie-1); border: 3px solid var(--text-primaer); }
+.usd-regler-score { font-size: 12px; color: var(--text-stumm); }
+.usd-regler-score b { font-size: 14px; }
+.usd-regler-name { font-size: 13px; font-weight: 600; }
+.usd-formel { background: var(--ebene); border: 1px solid var(--rand); border-radius: 10px; padding: 12px 16px; }
+.usd-formel-zeile { margin: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.usd-formel-hinweis { margin: 6px 0 0; font-size: 12px; color: var(--text-stumm); }
+
+@media (max-width: 620px) {
+  .usd-graphkarte, .usd-gewichtkarte { padding: 14px 12px; }
+  .usd-gewichtkopf { flex-direction: column; }
+  .usd-regler { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .usd-regler-name { font-size: 11px; }
+  .usd-regler-prozent { font-size: 17px; }
+  .usd-linie { padding: 6px 11px; }
+}
+
+:root[data-theme="dark"][data-kachelstil="durchscheinend"]:not([data-hintergrund="aus"]) :is(.usd-graphkarte, .usd-gewichtkarte) {
+  background: var(--flaeche-glas);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+/* USA-Flagge: Kachel und Hintergrund der USD-Score-Seite (2026-12-21) */
+.score-kachel { --text-primaer: #fff; --text-stumm: rgba(255,255,255,.88);
+  --z0: #a31818; --z0t: #ec5b5b; --z1: #d03b3b; --z1t: #ec5b5b; --z2: #fab219; --z2t: #fab219; --z3: #8fc13a; --z3t: #8fc13a; --z4: #0ca30c; --z4t: #0ca30c; }
+.score-kachel::before { background: rgba(8,13,26,.76); }
+body[data-flagge] .hg-schleier::after { opacity: max(var(--hg-abdunklung, .65), .74); }

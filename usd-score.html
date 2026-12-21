@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>USD-Score · Makro-Dashboard</title>
+<link rel="stylesheet" href="stil.css?v=20261221">
+</head>
+<body data-flagge="bilder/flagge-usa.svg">
+
+<header class="kopf">
+  <div class="kopf-zeile">
+    <div>
+      <a class="kopf-zurueck" href="index.html">← Übersicht</a>
+      <h1>USD-Score</h1>
+    </div>
+    <div class="kopf-knopfleiste">
+      <button id="themaSchalter" class="thema-schalter" type="button" aria-label="Hell- oder Dunkelmodus umschalten">
+        <span class="thema-hell">Hell</span><span class="thema-dunkel">Dunkel</span>
+      </button>
+    </div>
+  </div>
+  <p class="kopf-frage">Die vier Bereichs-Scores, der gewichtete US-Dollar-Score und der DXY im Verlauf.</p>
+</header>
+
+<main>
+  <section class="usd-graphkarte" aria-label="Verlauf der Scores und des DXY">
+    <div class="usd-schalter" id="usdSchalter" role="group" aria-label="Linien an- und ausschalten"></div>
+    <div class="steuerzeile">
+      <div class="zeitraum" id="zeitraum" role="group" aria-label="Zeitraum"></div>
+      <button class="ansicht-schalter" id="ansichtSchalter" type="button">Tabelle anzeigen</button>
+    </div>
+    <figure class="graph-rahmen">
+      <div class="graph-behaelter" id="graphBehaelter"></div>
+      <div class="legende" id="graphHinweis"></div>
+    </figure>
+    <div class="tabelle-behaelter" id="tabelleBehaelter" hidden></div>
+  </section>
+
+  <section class="usd-gewichtkarte" aria-labelledby="gewichtTitel">
+    <div class="usd-gewichtkopf">
+      <div>
+        <h2 id="gewichtTitel">Säulen-Gewichtung &amp; Score-Formel</h2>
+        <p>Regler nach oben oder unten ziehen, um zu gewichten, was gerade mehr zählt. Die anderen passen sich an,
+          zusammen bleiben es 100 %. Score, Graph und Kachel rechnen sofort mit. „Standardeinstellungen“ stellt deine
+          Grundgewichtung wieder her.</p>
+      </div>
+    </div>
+    <div class="usd-regler" id="usdRegler"></div>
+    <div class="usd-standard">
+      <button id="standardKnopf" type="button">Standardeinstellungen</button>
+      <p id="standardWerte"></p>
+    </div>
+    <div class="usd-formel" id="usdFormel" aria-live="polite"></div>
+  </section>
+</main>
+
+<footer class="fuss">
+  <span id="usdFuss">Makro-Dashboard · Teil des FIST-Analyseprozesses</span>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var schalter = document.getElementById("themaSchalter");
+  var gespeichert = null;
+  try { gespeichert = localStorage.getItem("dashboard-thema"); } catch (e) { }
+  if (gespeichert) { document.documentElement.setAttribute("data-theme", gespeichert); }
+  schalter.addEventListener("click", function () {
+    var neu = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", neu);
+    try { localStorage.setItem("dashboard-thema", neu); } catch (e) { }
+  });
+})();
+</script>
+<script src="daten/score.js"></script>
+<script src="usd-score-kern.js?v=20261221"></script>
+<script src="usd-score.js?v=20261221"></script>
+<script src="einstellungen.js?v=20261221"></script>
+<script src="hintergrund.js?v=20261221"></script>
+</body>
+</html>
