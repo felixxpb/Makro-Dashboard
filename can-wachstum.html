@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makro-Dashboard Kanada · Wachstum</title>
+<link rel="stylesheet" href="stil.css?v=20261218c">
+</head>
+<body data-flagge="bilder/flagge-kanada.jpg">
+
+<header class="kopf">
+  <div class="kopf-zeile">
+    <div>
+      <a class="kopf-zurueck" href="can.html">← Übersicht Kanada</a>
+      <div class="kopf-pfad">Makro-Dashboard Kanada</div>
+      <h1>Wachstum</h1>
+    </div>
+    <button id="themaSchalter" class="thema-schalter" type="button" aria-label="Hell- oder Dunkelmodus umschalten">
+      <span class="thema-hell">Hell</span><span class="thema-dunkel">Dunkel</span>
+    </button>
+  </div>
+  <p class="kopf-frage">W&auml;chst Kanadas Wirtschaft, und was zeigen Auftr&auml;ge und Stimmung voraus?</p>
+</header>
+
+<section id="scoreUebersicht"></section>
+
+<main id="kachelbereiche"></main>
+
+<footer class="fuss">
+  <span id="fussStand"></span>
+  <span class="fuss-trenner">·</span>
+  <span>Quellen: Statistics Canada, Bank of Canada, Ivey Business School, CFIB, OECD, FRED, Yahoo Finance. Adapted from Statistics Canada. This does not constitute an endorsement by Statistics Canada of this product.</span>
+</footer>
+
+<!-- Detailansicht -->
+<div class="overlay" id="overlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="detailTitel">
+
+    <div class="dialog-kopf">
+      <div>
+        <h2 id="detailTitel"></h2>
+        <p class="dialog-unter" id="detailUnter"></p>
+      </div>
+      <button class="schliessen" id="schliessen" type="button" aria-label="Schließen">&times;</button>
+    </div>
+
+    <p class="prueffrage" id="detailFrage"></p>
+
+    <div class="kennwerte" id="detailKennwerte"></div>
+
+    <div class="steuerzeile" id="steuerzeile">
+      <div class="zeitraum" id="zeitraum" role="group" aria-label="Zeitraum"></div>
+      <button class="ansicht-schalter" id="ansichtSchalter" type="button">Tabelle anzeigen</button>
+    </div>
+
+    <figure class="graph-rahmen">
+      <div class="graph-behaelter" id="graphBehaelter"></div>
+      <figcaption id="graphLegende" class="legende"></figcaption>
+    </figure>
+
+    <div class="tabelle-behaelter" id="tabelleBehaelter" hidden></div>
+
+    <section class="aufschluesselung" id="aufschluesselung" hidden></section>
+
+    <div class="dialog-fuss">
+      <div id="detailQuelle"></div>
+      <div id="detailHinweis" class="hinweis"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>window.SCORE_BEREICH = "wachstum";</script>
+<script src="daten/can.js"></script>
+<script src="bereiche/can-kacheln.js?v=20261228b"></script>
+<script src="daten/can-score.js"></script>
+<script src="can-score-anzeige.js?v=20261228"></script>
+<script src="can-motor.js?v=20261228"></script>
+
+<!-- Einstellungs-Menue (Zahnrad in der Kopfzeile) -->
+<script src="einstellungen.js?v=20261017"></script>
+<script src="hintergrund.js?v=20261017"></script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makro-Dashboard Kanada</title>
+<link rel="stylesheet" href="stil.css?v=20261221">
+</head>
+<body data-flagge="bilder/flagge-kanada.jpg">
+
+<header class="kopf">
+  <div class="kopf-zeile">
+    <div>
+      <a class="kopf-zurueck" href="index.html">← Übersicht USA</a>
+      <div class="kopf-pfad">Makro-Dashboard Kanada</div>
+      <h1>Übersicht</h1>
+    </div>
+    <div class="kopf-knopfleiste">
+      <button id="themaSchalter" class="thema-schalter" type="button" aria-label="Hell- oder Dunkelmodus umschalten">
+        <span class="thema-hell">Hell</span><span class="thema-dunkel">Dunkel</span>
+      </button>
+    </div>
+  </div>
+  <p class="kopf-frage">Der Makro-Teil für den kanadischen Dollar. Auf einen Bereich klicken für Kacheln, Graphen und Detailansichten.</p>
+</header>
+
+<main class="start-raster">
+
+  <a class="bereich-kachel bild-kachel score-kachel" href="can-score.html" style="--bild:url('bilder/flagge-kanada.jpg')">
+    <div class="bereich-kachel-titel">CAD-Score</div>
+    <div class="score-kachel-bild" id="usdKachelBild"></div>
+    <div class="score-kachel-fuss" id="usdKachelFuss">Keine Score-Daten</div>
+  </a>
+
+  <a class="bereich-kachel bild-kachel" href="can-arbeitsmarkt.html" style="--bild:url('bilder/kacheln-web/arbeitsmarkt.jpg')">
+    <div class="bereich-kachel-titel">Arbeitsmarkt</div>
+    <p class="bereich-kachel-text">Ivey Beschäftigung, Anträge, offene Stellen, Trennungen, Löhne, Beschäftigung, Arbeitslosenquote</p>
+    <span class="bereich-kachel-status status-fertig">10 Kennzahlen</span>
+  </a>
+  <a class="bereich-kachel bild-kachel" href="can-inflation.html" style="--bild:url('bilder/kacheln-web/inflation.jpg')">
+    <div class="bereich-kachel-titel">Inflation</div>
+    <p class="bereich-kachel-text">CPI, Kerninflation, Industriegüterpreise, Ivey Preise, Erwartungen, Lieferketten, Brent</p>
+    <span class="bereich-kachel-status status-fertig">10 Kennzahlen</span>
+  </a>
+  <a class="bereich-kachel bild-kachel" href="can-wachstum.html" style="--bild:url('bilder/kacheln-web/wachstum.jpg')">
+    <div class="bereich-kachel-titel">Wachstum</div>
+    <p class="bereich-kachel-text">BIP, Aufträge, Auftragsbestand, Ivey PMI, Stimmung, CFIB, OECD CLI, Brent</p>
+    <span class="bereich-kachel-status status-fertig">12 Kennzahlen</span>
+  </a>
+  <a class="bereich-kachel bild-kachel" href="can-zinsen.html" style="--bild:url('bilder/kacheln-web/zinsen.jpg')">
+    <div class="bereich-kachel-titel">Zinsen</div>
+    <p class="bereich-kachel-text">Leitzins, 2-jährige Rendite, Realrendite, Breakeven, lange Rendite und CADUSD</p>
+    <span class="bereich-kachel-status status-fertig">7 Kennzahlen</span>
+  </a>
+
+</main>
+
+<footer class="fuss">
+  <span>Makro-Dashboard Kanada · Teil des FIST-Analyseprozesses</span>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var schalter = document.getElementById("themaSchalter");
+  var gespeichert = null;
+  try { gespeichert = localStorage.getItem("dashboard-thema"); } catch (e) { }
+  if (gespeichert) { document.documentElement.setAttribute("data-theme", gespeichert); }
+  schalter.addEventListener("click", function () {
+    var neu = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", neu);
+    try { localStorage.setItem("dashboard-thema", neu); } catch (e) { }
+  });
+})();
+</script>
+<script src="daten/can-score.js"></script>
+<script src="can-score-kern.js?v=20261228"></script>
+<script src="einstellungen.js?v=20261221"></script>
+<script src="hintergrund.js?v=20261221"></script>
+</body>
+</html>
