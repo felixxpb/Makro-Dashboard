@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Makro-Dashboard</title>
-<link rel="stylesheet" href="stil.css?v=20261221">
+<link rel="stylesheet" href="stil.css?v=20261228">
 </head>
 <body>
 
@@ -93,6 +93,16 @@
 
 </main>
 
+<nav class="waehrung-leiste" aria-label="Weitere Währungen">
+  <a class="waehrung-kachel" title="Euro (folgt)" style="--bild:url('bilder/waehrung/eur.jpg')"><span>EUR</span></a>
+  <a class="waehrung-kachel" title="Britisches Pfund (folgt)" style="--bild:url('bilder/waehrung/gbp.jpg')"><span>GBP</span></a>
+  <a class="waehrung-kachel" title="Japanischer Yen (folgt)" style="--bild:url('bilder/waehrung/jpy.jpg')"><span>JPY</span></a>
+  <a class="waehrung-kachel" title="Schweizer Franken (folgt)" style="--bild:url('bilder/waehrung/chf.jpg')"><span>CHF</span></a>
+  <a class="waehrung-kachel" data-seite="can.html" title="Kanadischer Dollar" style="--bild:url('bilder/waehrung/cad.jpg')"><span>CAD</span></a>
+  <a class="waehrung-kachel" title="Australischer Dollar (folgt)" style="--bild:url('bilder/waehrung/aud.jpg')"><span>AUD</span></a>
+  <a class="waehrung-kachel" title="Neuseeland-Dollar (folgt)" style="--bild:url('bilder/waehrung/nzd.jpg')"><span>NZD</span></a>
+</nav>
+
 <footer class="fuss">
   <span>Makro-Dashboard · Teil des FIST-Analyseprozesses</span>
 </footer>
@@ -131,5 +141,14 @@
 <script src="usd-score-kern.js?v=20261221c"></script>
 <script src="einstellungen.js?v=20261221"></script>
 <script src="hintergrund.js?v=20261017"></script>
+<script>
+// Eine Waehrungs-Kachel wird erst anklickbar, wenn es ihre Seite auf diesem Server gibt.
+document.querySelectorAll(".waehrung-kachel[data-seite]").forEach(function (k) {
+  var seite = k.getAttribute("data-seite");
+  function verlinken() { k.href = seite; }
+  if (location.protocol === "file:") { verlinken(); return; }
+  fetch(seite, { method: "HEAD" }).then(function (a) { if (a.ok) { verlinken(); } else { k.title += " (folgt)"; } });
+});
+</script>
 </body>
 </html>
