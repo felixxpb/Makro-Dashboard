@@ -6,6 +6,7 @@
 #   FRED:    REPO (RPONTSYD), Overnight Reverse Repo (RRPONTSYD), VIX (VIXCLS),
 #            High Yield Credit Spread (BAMLH0A0HYM2), FED Financial Stress
 #            Index (STLFSI4)
+#   Cboe:    VIX (Historie + Live-Quote, statt FRED VIXCLS; FRED nur als Rueckfall)
 #
 # Details je Quelle: 03_Doku/Datenquellen_Plumbing.md
 #
@@ -49,8 +50,10 @@ function Invoke-FredMitWiederholung([string]$uri, [int]$timeoutSec) {
     try {
       return Invoke-RestMethod -Uri $uri -TimeoutSec $timeoutSec
     } catch {
-      if ($versuch -ge 3) { throw }
-      Start-Sleep -Seconds (2 * $versuch)
+      # 429 = zu viele Abfragen: diese Sperre haelt laenger an als ein kurzer Aussetzer
+      $zuViele = ([int]$_.Exception.Response.StatusCode -eq 429)
+      if ($versuch -ge $(if ($zuViele) { 5 } else { 3 })) { throw }
+      Start-Sleep -Seconds $(if ($zuViele) { 65 } else { 2 * $versuch })
     }
   }
 }
@@ -98,10 +101,54 @@ Write-Host (" {0} Werte, zuletzt {1} = {2} Mrd. USD" -f $sofrVolumenPunkte.Count
 $reihen = @(
   @{ id = "RPONTSYD";     titel = "REPO (Fed-Operationen)" }
   @{ id = "RRPONTSYD";    titel = "Overnight Reverse Repo" }
-  @{ id = "VIXCLS";       titel = "VIX" }
   @{ id = "BAMLH0A0HYM2"; titel = "High Yield Credit Spread" }
   @{ id = "STLFSI4";      titel = "FED Financial Stress Index" }
 )
+
+# --- VIX: Cboe statt FRED ---------------------------------------------------
+# FRED liefert den VIX mit ca. 1 Tag Verzug. Cboe (Betreiber des VIX) stellt
+# die Tages-Historie kostenlos bereit (Schlusswert am selben Abend) und ein
+# 15 Minuten verzoegertes Quote. Die Kennung bleibt "VIXCLS", damit Kachel,
+# Barometer und PDF-Report unveraendert weiterlaufen. Faellt Cboe aus, wird
+# auf FRED zurueckgegriffen.
+Write-Host "Hole VIX (Cboe) ..." -NoNewline
+$inv = [Globalization.CultureInfo]::InvariantCulture
+try {
+  $csv = Invoke-WebRequest -Uri "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv" -TimeoutSec 60 -UseBasicParsing
+  $vixPunkte = @()
+  foreach ($z in ($csv.Content -split "`r?`n" | Select-Object -Skip 1)) {
+    $f = $z.Split(",")
+    if ($f.Count -lt 5 -or $f[0] -notmatch '^\d\d/\d\d/\d{4}$') { continue }
+    $datum = [datetime]::ParseExact($f[0], "MM/dd/yyyy", $inv).ToString("yyyy-MM-dd")
+    if ($datum -lt $start) { continue }
+    $vixPunkte += [ordered]@{ d = $datum; v = [double]::Parse($f[4], $inv) }
+  }
+  $vixLive = ""
+  try {
+    $q = (Invoke-RestMethod -Uri "https://cdn.cboe.com/api/global/delayed_quotes/quotes/_VIX.json" -TimeoutSec 20).data
+    $qDatum = ([string]$q.last_trade_time).Substring(0, 10)
+    if ($q.current_price -gt 0 -and $qDatum -gt $vixPunkte[-1].d) {
+      $vixPunkte += [ordered]@{ d = $qDatum; v = [double]$q.current_price }
+      $vixLive = " (inkl. Live-Wert)"
+    }
+  } catch { }
+  if ($vixPunkte.Count -lt 1000) { throw "Cboe-Historie unvollstaendig." }
+  $ergebnis["VIXCLS"] = [ordered]@{
+    id              = "VIXCLS"
+    titel           = "VIX"
+    fredTitel       = "CBOE Volatility Index: VIX"
+    frequenz        = "Daily"
+    saisonbereinigt = "Not Seasonally Adjusted"
+    aktualisiert    = (Get-Date).ToString("yyyy-MM-dd HH:mm")
+    quelle          = "Cboe"
+    quelleUrl       = "https://www.cboe.com/tradable_products/vix/vix_historical_data/"
+    punkte          = $vixPunkte
+  }
+  Write-Host (" {0} Werte, zuletzt {1} = {2}{3}" -f $vixPunkte.Count, $vixPunkte[-1].d, $vixPunkte[-1].v, $vixLive)
+} catch {
+  Write-Host (" Cboe fehlgeschlagen ({0}), Rueckfall auf FRED" -f $_.Exception.Message)
+  $reihen = @(@{ id = "VIXCLS"; titel = "VIX" }) + $reihen
+}
 
 foreach ($r in $reihen) {
   Write-Host ("Hole {0} ..." -f $r.id) -NoNewline

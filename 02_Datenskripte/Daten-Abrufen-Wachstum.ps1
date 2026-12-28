@@ -60,8 +60,10 @@ function Invoke-FredMitWiederholung([string]$uri, [int]$timeoutSec) {
     try {
       return Invoke-RestMethod -Uri $uri -TimeoutSec $timeoutSec
     } catch {
-      if ($versuch -ge 3) { throw }
-      Start-Sleep -Seconds (2 * $versuch)
+      # 429 = zu viele Abfragen: diese Sperre haelt laenger an als ein kurzer Aussetzer
+      $zuViele = ([int]$_.Exception.Response.StatusCode -eq 429)
+      if ($versuch -ge $(if ($zuViele) { 5 } else { 3 })) { throw }
+      Start-Sleep -Seconds $(if ($zuViele) { 65 } else { 2 * $versuch })
     }
   }
 }
