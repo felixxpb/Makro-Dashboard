@@ -1,0 +1,14 @@
+name: Test Erreichbarkeit
+on: workflow_dispatch
+permissions: {}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Nur Erreichbarkeit pruefen
+        run: |
+          S=https://www.australianindustrygroup.com.au
+          curl -sSL -A "Mozilla/5.0" --max-time 60 -o seite.html -w "ERGEBNIS Uebersicht HTTP %{http_code} Bytes %{size_download}\n" "$S/resourcecentre/research-economics/australian-industry-index/" || echo "ERGEBNIS Uebersicht nicht erreichbar"
+          if grep -qi "input price" seite.html; then echo "ERGEBNIS Text Einkaufspreise vorhanden"; else echo "ERGEBNIS Text Einkaufspreise fehlt"; fi
+          curl -sSL -A "Mozilla/5.0" --max-time 60 -o /dev/null -w "ERGEBNIS PDF HTTP %{http_code} Bytes %{size_download}\n" "$S/globalassets/news/aii/2026/aii-november-2026-report2.pdf" || echo "ERGEBNIS PDF nicht erreichbar"
