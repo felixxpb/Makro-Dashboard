@@ -128,6 +128,15 @@ jobs:
           python -X utf8 .\02_Datenskripte\cad\Daten_Holen_CFIB_Ivey.py
           python -X utf8 .\02_Datenskripte\cad\Kanada_Dashboard_Daten.py
 
+      # AUD-Seiten: neue Ai-Group- und Xero-Werte holen, dann rechnen -> daten/aus.js und aus-score.js
+      - name: AUD
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $env:PYTHONUTF8 = "1"
+          python -X utf8 .\02_Datenskripte\aud\Daten_Holen_AiGroup_Xero.py
+          python -X utf8 .\02_Datenskripte\aud\Australien_Dashboard_Daten.py
+
       # Naechste Veroeffentlichungstermine fuer den PDF-Report -> daten/termine.js
       - name: Veroeffentlichungstermine
         continue-on-error: true
@@ -150,7 +159,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # Nur vorhandene Pfade vormerken - ein fehlender Ordner wuerde
           # "git add" sonst mit einem Fehler abbrechen lassen.
-          foreach ($pfad in @("daten", "02_Datenskripte/verlauf", "02_Datenskripte/cad/Ivey_Historie.csv")) {
+          foreach ($pfad in @("daten", "02_Datenskripte/verlauf", "02_Datenskripte/cad/Ivey_Historie.csv", "02_Datenskripte/aud/*.csv")) {
             if (Test-Path $pfad) { git add $pfad } else { Write-Host ("Nicht vorhanden, uebersprungen: " + $pfad) }
           }
           $offen = git status --porcelain
