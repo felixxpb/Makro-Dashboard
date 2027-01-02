@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Makro-Dashboard</title>
-<link rel="stylesheet" href="stil.css?v=20261228">
+<link rel="stylesheet" href="stil.css?v=20270102">
 </head>
 <body>
 
@@ -40,6 +40,8 @@
   </div>
   <p class="kopf-frage">Der komplette Makro-Analyseprozess an einem Ort. Auf einen Bereich klicken für Kacheln, Graphen und Detailansichten.</p>
 </header>
+
+<section class="score-leiste" id="scoreLeiste" aria-label="Scores aller Währungen"></section>
 
 <main class="start-raster">
 
@@ -137,7 +139,13 @@
 <!-- Einstellungs-Menue und Hintergrundbild (alle Seiten).
      Reihenfolge wichtig: einstellungen.js legt window.DASHBOARD_EINSTELLUNGEN
      an, hintergrund.js richtet sich danach. -->
+<!-- Score-Leiste: erst CAD und AUD laden und umbenennen, USD zuletzt (bleibt SCORE_DATEN). -->
+<script src="daten/can-score.js"></script>
+<script>window.SCORE_CAD = window.SCORE_DATEN; window.SCORE_DATEN = undefined;</script>
+<script src="daten/aus-score.js"></script>
+<script>window.SCORE_AUD = window.SCORE_DATEN; window.SCORE_DATEN = undefined;</script>
 <script src="daten/score.js"></script>
+<script src="score-leiste.js?v=20270102"></script>
 <script src="usd-score-kern.js?v=20261221c"></script>
 <script src="einstellungen.js?v=20261221"></script>
 <script src="hintergrund.js?v=20261017"></script>
